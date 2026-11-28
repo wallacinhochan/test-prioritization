@@ -1,0 +1,91 @@
+{
+  "run_id": "rodada-v1",
+  "image_id": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+  "image_base_label": "eclipse-temurin:21.0.11_10-jdk-noble@sha256:d435e5eb685fa668f894f20710bfc12608ec65f8509fec480da3f278f2382081",
+  "source_repo": "C:\\Users\\Administrador\\Documents\\Reposit\u00f3rios\\KAN-10-upstream.git",
+  "etapas": [
+    "t0-49",
+    "t0-50",
+    "t1-surefire-50",
+    "t1-ordenado-50",
+    "t2-ordenado-50",
+    "t3-ordenado-50"
+  ],
+  "attempts": {
+    "t0-49": {
+      "label": "t0-49",
+      "mode": "surefire",
+      "sha": "cc5ecf5db64abf0d2a2f59be16f9dc49a520dca9",
+      "position": 49,
+      "test_filter": null,
+      "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+      "archive_sha256": "f8377c766797e042fc07d3a5b7a7698d4fbe245ee604118baf96ea57f2050199",
+      "start": "2026-11-28T00:30:08.062111+00:00",
+      "finish": "2026-11-28T00:35:03.564080+00:00",
+      "exit_code": 0
+    },
+    "t0-50": {
+      "label": "t0-50",
+      "mode": "surefire",
+      "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+      "position": 50,
+      "test_filter": null,
+      "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+      "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+      "start": "2026-11-28T00:35:09.746451+00:00",
+      "finish": "2026-11-28T00:40:03.567199+00:00",
+      "exit_code": 0
+    },
+    "t1-surefire-50": {
+      "label": "t1-surefire-50",
+      "mode": "surefire",
+      "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+      "position": 50,
+      "test_filter": "org.apache.commons.lang3.EnumUtilsTest,org.apache.commons.lang3.JavaVersionTest,org.apache.commons.lang3.LocaleUtilsTest,org.apache.commons.lang3.StringUtilsTest,org.apache.commons.lang3.SystemPropertiesTest,org.apache.commons.lang3.SystemUtilsTest,org.apache.commons.lang3.reflect.FieldUtilsTest,org.apache.commons.lang3.time.FastDateParserTest,org.apache.commons.lang3.time.FastDateParser_TimeZoneStrategyTest",
+      "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+      "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+      "start": "2026-11-28T00:40:09.320418+00:00",
+      "finish": "2026-11-28T00:42:52.700575+00:00",
+      "exit_code": 0
+    },
+    "t1-ordenado-50": {
+      "label": "t1-ordenado-50",
+      "mode": "ordered_junit_launcher",
+      "scenario": "T1",
+      "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+      "position": 50,
+      "order_file_sha256": "89405dc449113d63f2394ee4dbf506a34505f31721403fdc9bf11ce34a37dcb7",
+      "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+      "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+      "start": "2026-11-28T00:42:57.478094+00:00",
+      "finish": "2026-11-28T00:45:28.453986+00:00",
+      "exit_code": 0
+    },
+    "t2-ordenado-50": {
+      "label": "t2-ordenado-50",
+      "mode": "ordered_junit_launcher",
+      "scenario": "T2",
+      "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+      "position": 50,
+      "order_file_sha256": "fcedb7b8c237d217d994e8578766c05ccb4e5b5bdf90d1cac991b2ca0be28518",
+      "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+      "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+      "start": "2026-11-28T00:45:28.695124+00:00",
+      "finish": "2026-11-28T00:48:08.780279+00:00",
+      "exit_code": 0
+    },
+    "t3-ordenado-50": {
+      "label": "t3-ordenado-50",
+      "mode": "ordered_junit_launcher",
+      "scenario": "T3",
+      "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+      "position": 50,
+      "order_file_sha256": "d1c834357c7fd60d6399f1c8d7f5d6889f0e0d96c9a1768896fc466289195c18",
+      "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+      "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+      "start": "2026-11-28T00:48:08.995036+00:00",
+      "finish": "2026-11-28T00:50:45.167424+00:00",
+      "exit_code": 0
+    }
+  }
+}
