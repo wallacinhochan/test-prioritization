@@ -25,6 +25,8 @@ KNN = {'n_neighbors': 15, 'weights': 'uniform', 'algorithm': 'kd_tree',
        'metric': 'euclidean', 'n_jobs': 1}
 FOREST = {'n_estimators': 200, 'min_samples_leaf': 5, 'max_features': 1.0,
           'random_state': 20261122, 'n_jobs': 1}
+DEFAULT_TRAINING = {'versao': 1, 'RandomForest': {'balanceamento': 'baseline'},
+                    'KNN': {'balanceamento': 'nenhum'}}
 
 
 def require(condition, message):
@@ -54,6 +56,44 @@ def write_csv(path, fields, rows):
         writer = csv.writer(output, lineterminator='\n')
         writer.writerow(fields)
         writer.writerows(rows)
+
+
+def load_training_config(path=None):
+    """Carrega a política de treino sem consultar rótulos de avaliação."""
+    if path is None:
+        return DEFAULT_TRAINING, {'fonte': 'padrao_historico'}
+    path = Path(path).resolve()
+    require(path.is_file(), f'Configuração de treino inexistente: {path}')
+    try:
+        relative = path.relative_to(ROOT).as_posix()
+    except ValueError as error:
+        raise ValueError('A configuração de treino deve estar versionada no repositório.') from error
+    data = json.loads(path.read_bytes())
+    require(data.get('versao') == 1, 'Versão de configuração de treino incompatível.')
+    rf = data.get('RandomForest', {})
+    knn = data.get('KNN', {})
+    require(rf.get('balanceamento') in ('baseline', 'ponderacao'),
+            'Balanceamento da Random Forest inválido.')
+    require(knn.get('balanceamento') == 'nenhum', 'O KNN deve permanecer sem balanceamento.')
+    if rf['balanceamento'] == 'ponderacao':
+        require(rf.get('peso_positivo') == 'zeros/positivos_da_janela_de_treino',
+                'Fórmula de ponderação da Random Forest incompatível.')
+        require(rf.get('escopo') == 'somente_treino',
+                'A ponderação deve ser restrita ao treino.')
+    return data, {'fonte': relative, 'sha256': digest(path.read_bytes())}
+
+
+def random_forest_weights(targets, strategy):
+    if strategy == 'baseline':
+        return None, {'estrategia': 'baseline'}
+    require(strategy == 'ponderacao', 'Estratégia da Random Forest inválida.')
+    positives = sum(value > 0 for value in targets)
+    zeros = len(targets) - positives
+    require(positives > 0 and zeros > 0, 'A ponderação exige exemplos positivos e zero no treino.')
+    positive_weight = zeros / positives
+    return ([positive_weight if value > 0 else 1.0 for value in targets],
+            {'estrategia': 'ponderacao', 'formula': 'zeros/positivos',
+             'zeros': zeros, 'positivos': positives, 'peso_positivo': positive_weight})
 
 
 def ordinal(value):
@@ -299,7 +339,7 @@ def development(run):
     return output, report, selections, replays
 
 
-def freeze(run):
+def freeze(run, training_config=None):
     output, report, selections, replays = development(run)
     require(report['treino']['suficiente'] and report['validacao']['suficiente'],
             'Treino ou validação insuficiente. Consulte diagnostico.json.')
@@ -323,12 +363,19 @@ def freeze(run):
                 x_train.append(selection['methods'][test_id])
                 y_train.append(value)
     require(len(y_train) >= KNN['n_neighbors'], 'Treino menor que k.')
+    training, training_source = load_training_config(training_config)
     models = {
         'KNN': make_pipeline(StandardScaler(), KNeighborsRegressor(**KNN)),
         'RandomForest': RandomForestRegressor(**FOREST),
     }
+    weighting = {'KNN': {'estrategia': 'nenhum'}}
     for name, model in models.items():
-        model.fit(x_train, y_train)
+        if name == 'RandomForest':
+            weights, weighting[name] = random_forest_weights(
+                y_train, training['RandomForest']['balanceamento'])
+            model.fit(x_train, y_train, sample_weight=weights)
+        else:
+            model.fit(x_train, y_train)
         joblib.dump(model, output / f'{name}.joblib', compress=3)
 
     # A posição final entra somente pelo Git congelado de entradas pré-execução.
@@ -358,6 +405,8 @@ def freeze(run):
                                   for name in ('piloto.py', 'requirements.txt')},
                 'caracteristicas': FEATURES, 'historico': 'nenhum',
                 'parametros': {'KNN': KNN, 'RandomForest': FOREST},
+                'configuracao_treino': {**training_source, 'politica': training,
+                                        'aplicacao': weighting},
                 'pre_processamento': {'KNN': 'StandardScaler no treino', 'RandomForest': 'nenhum'},
                 'treino': report['treino'], 'validacao': report['validacao'],
                 'entradas_t1': {pos: {name: selection[name] for name in
@@ -380,6 +429,13 @@ def final(run, commit, release):
     require(manifest['versao'] == 1 and manifest['t1_commit'] == T1
             and manifest['treino']['suficiente'] and manifest['validacao']['suficiente'],
             'Congelamento incompatível.')
+    training_config = manifest.get('configuracao_treino', {})
+    if training_config.get('fonte') not in (None, 'padrao_historico'):
+        config_name = training_config['fonte']
+        expected = training_config['sha256']
+        require(digest(git('show', f'{commit}:{config_name}')) ==
+                digest((ROOT / config_name).read_bytes()) == expected,
+                'Configuração de treino divergente.')
     for name, expected in manifest['codigo_sha256'].items():
         require(digest(git('show', f'{commit}:{PREFIX}/{name}')) ==
                 digest((BASE / name).read_bytes()) == expected, f'Código divergente: {name}')
@@ -414,12 +470,14 @@ def main():
     parser.add_argument('execucao')
     parser.add_argument('--commit')
     parser.add_argument('--liberacao')
+    parser.add_argument('--configuracao-treino',
+                        help='JSON versionado da política de treino; o padrão preserva o baseline histórico.')
     args = parser.parse_args()
     try:
         if args.etapa == 'diagnostico':
             development(args.execucao)
         elif args.etapa == 'congelar':
-            freeze(args.execucao)
+            freeze(args.execucao, args.configuracao_treino)
         else:
             require(args.commit and args.liberacao, 'Informe --commit e --liberacao.')
             require(args.execucao and Path(args.execucao).name == args.execucao

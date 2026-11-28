@@ -35,6 +35,17 @@ $env:PYTHONPATH = "$PWD/$modelos/local/deps"
 
 Use um identificador novo para cada execução. O diretório ignorado `local/` guarda alvos, características, modelos ajustados, predições e rankings, diagnósticos e resultados. A geração de `congelamento.json` exige suficiência de treino e validação. O manifesto inclui configuração, versões e hashes dos insumos e artefatos. Versione o manifesto em `modelos/congelamento.json` usando commit específico por caminho e comunique seu SHA completo à coordenação antes da liberação dos rótulos finais.
 
+### Próxima rodada: Random Forest ponderada (KAN-34)
+
+O comando histórico continua sem balanceamento quando nenhuma configuração é informada. Para a próxima rodada autorizada por Wallace, use a política versionada:
+
+```powershell
+& $python "$modelos/piloto.py" congelar proxima-rodada-rf-ponderada `
+  --configuracao-treino "$modelos/configuracoes/KAN-34-proxima-rodada.json"
+```
+
+A ponderação usa `zeros / positivos` calculado somente nos exemplos com alvo conhecido da janela de treino disponível no corte. Ela é passada como `sample_weight` apenas para a Random Forest (T3). O KNN (T2), as sete features, os candidatos e a ordem de entrada provenientes de T1 permanecem inalterados. O manifesto grava a política, o peso efetivamente calculado e o SHA-256 do JSON. Não use rótulos da revisão avaliada para calcular pesos nem ajustar a política. O holdout 96 continua fechado até a liberação coordenada; o comando `final` e suas travas não mudam.
+
 Depois da publicação coordenada pelo produtor:
 
 ```powershell
