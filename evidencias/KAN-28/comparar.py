@@ -1,12 +1,15 @@
 """Compara execucoes fisicas da KAN-28 com o simulador serial KAN-23 e metricas KAN-25-27."""
 import argparse
 import csv
+import gzip
 import hashlib
+import io
 import json
 import math
 import statistics
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -85,9 +88,44 @@ def percentile(sorted_vals, p):
     return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (k - lo)
 
 
+def _open_text_maybe_gz(path: Path):
+    if path.is_file():
+        return path.open(encoding="utf-8", newline="")
+    gz_path = Path(str(path) + ".gz")
+    if gz_path.is_file():
+        return gzip.open(gz_path, mode="rt", encoding="utf-8", newline="")
+    raise FileNotFoundError(f"Arquivo nao encontrado: {path} (nem {gz_path})")
+
+
+def _read_json_maybe_gz(path: Path):
+    with _open_text_maybe_gz(path) as fh:
+        return json.load(fh)
+
+
+def verify_durable_manifest(rodada_dir: Path):
+    manifest_path = rodada_dir / "manifesto-insumos.json"
+    if not manifest_path.is_file():
+        return None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for rel, expected in manifest["arquivos_duraveis_sha256"].items():
+        actual = sha256_bytes((rodada_dir / rel).read_bytes())
+        if actual != expected:
+            raise ValueError(f"SHA-256 divergente em insumo duravel {rel}: esperado {expected}, obtido {actual}")
+    return {
+        "manifest_path": "manifesto-insumos.json",
+        "manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
+        "durable_files_verified": len(manifest["arquivos_duraveis_sha256"]),
+        "raw_origin_files_recorded": len(manifest.get("arquivos_brutos_origem_sha256", {})),
+    }
+
+
 def load_ordered_run(attempt_dir: Path):
     evidencia = attempt_dir / "evidencia"
-    plano = validar_rastro(evidencia / "eventos.tsv")
+    plano_json = evidencia / "plano_validado.json"
+    if plano_json.is_file():
+        plano = json.loads(plano_json.read_text(encoding="utf-8"))
+    else:
+        plano = validar_rastro(evidencia / "eventos.tsv")
     relogio = alinhar(
         evidencia / "eventos.tsv.clock.tsv",
         evidencia / "marcos.tsv",
@@ -95,7 +133,7 @@ def load_ordered_run(attempt_dir: Path):
     )
     tentativa = json.loads((attempt_dir / "tentativa.json").read_text(encoding="utf-8"))
     methods = []
-    with (evidencia / "resumo_ordenado.tsv").open(encoding="utf-8", newline="") as fh:
+    with _open_text_maybe_gz(evidencia / "resumo_ordenado.tsv") as fh:
         for row in csv.DictReader(fh, delimiter="\t"):
             inv = int(row["invocations"])
             p_cnt, f_cnt, s_cnt = int(row["pass"]), int(row["fail"]), int(row["skip"])
@@ -127,14 +165,18 @@ def load_ordered_run(attempt_dir: Path):
 def load_surefire_run(attempt_dir: Path):
     tentativa = json.loads((attempt_dir / "tentativa.json").read_text(encoding="utf-8"))
     derivados = attempt_dir / "derivados"
-    resumo = json.loads((derivados / "resumo.json").read_text(encoding="utf-8"))
-    metodos = json.loads((derivados / "metodos.json").read_text(encoding="utf-8"))
-    invocacoes = json.loads((derivados / "invocacoes.json").read_text(encoding="utf-8"))
-    by_method_end = {}
-    for inv in invocacoes:
-        if inv["outcome"] != "skip" and inv["end_ns"] is not None:
-            m = inv["method"]
-            by_method_end[m] = max(by_method_end.get(m, -1), int(inv["end_ns"]))
+    resumo = _read_json_maybe_gz(derivados / "resumo.json")
+    metodos = _read_json_maybe_gz(derivados / "metodos.json")
+    ends_path = derivados / "ultimos_fins_ns.json"
+    if ends_path.is_file() or Path(str(ends_path) + ".gz").is_file():
+        by_method_end = {k: int(v) for k, v in _read_json_maybe_gz(ends_path).items()}
+    else:
+        invocacoes = _read_json_maybe_gz(derivados / "invocacoes.json")
+        by_method_end = {}
+        for inv in invocacoes:
+            if inv["outcome"] != "skip" and inv["end_ns"] is not None:
+                m = inv["method"]
+                by_method_end[m] = max(by_method_end.get(m, -1), int(inv["end_ns"]))
     for m in metodos:
         m["last_end_ns"] = by_method_end.get(m["test_id"])
     return {
@@ -288,8 +330,10 @@ def run_simulation_pack(sim_dir: Path, t0_49, t0_50, frozen_ov_50, startup_by_sc
 
     # Combine t0_runs.csv and t0_results.csv from t0-49 and t0-50
     for filename in ("t0_runs.csv", "t0_results.csv"):
-        r49 = list(csv.DictReader((t0_49["derivados"] / filename).open(encoding="utf-8", newline="")))
-        r50 = list(csv.DictReader((t0_50["derivados"] / filename).open(encoding="utf-8", newline="")))
+        with _open_text_maybe_gz(t0_49["derivados"] / filename) as fh49:
+            r49 = list(csv.DictReader(fh49))
+        with _open_text_maybe_gz(t0_50["derivados"] / filename) as fh50:
+            r50 = list(csv.DictReader(fh50))
         with (sim_dir / filename).open("w", encoding="utf-8", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(r49[0].keys()))
             w.writeheader()
@@ -332,7 +376,8 @@ def run_simulation_pack(sim_dir: Path, t0_49, t0_50, frozen_ov_50, startup_by_sc
     return replay, metricas
 
 
-def analyze(rodada_dir: Path):
+def analyze(rodada_dir: Path, work_dir: Path = None):
+    durable_info = verify_durable_manifest(rodada_dir)
     exec_manifest = json.loads((rodada_dir / "execucao_manifesto.json").read_text(encoding="utf-8"))
     t0_49 = load_surefire_run(rodada_dir / "t0-49")
     t0_49["derivados"] = rodada_dir / "t0-49" / "derivados"
@@ -410,8 +455,12 @@ def analyze(rodada_dir: Path):
     def sf_summary(label, run):
         clk = run["resumo"]["clock"]
         plan_ms = (run["resumo"]["clock"]["runner_ms"])
-        # Exact plan elapsed from eventos.tsv
-        plano = validar_rastro(rodada_dir / label / "evidencia" / "eventos.tsv")
+        # Exact plan elapsed from plano_validado.json or eventos.tsv
+        plano_json = rodada_dir / label / "evidencia" / "plano_validado.json"
+        if plano_json.is_file():
+            plano = json.loads(plano_json.read_text(encoding="utf-8"))
+        else:
+            plano = validar_rastro(rodada_dir / label / "evidencia" / "eventos.tsv")
         plan_elapsed_ms = plano["plan_elapsed_ns"] / 1_000_000.0
         sum_methods_ms = run["resumo"]["matched_method_duration_ns"] / 1_000_000.0
         origin_mid_ms = (clk["plan_origin_lower_ns"] + clk["plan_origin_upper_ns"]) / 2_000_000.0
@@ -500,8 +549,10 @@ def analyze(rodada_dir: Path):
         "T2": round(physical["t2_ordenado_50"]["plan_origin_mid_ms"]),
         "T3": round(physical["t3_ordenado_50"]["plan_origin_mid_ms"]),
     }
-    replay_a, metricas_a = run_simulation_pack(rodada_dir / "sim-modelo-a-prepare", t0_49, t0_50, frozen_ov_50, startup_a, True)
-    replay_b, metricas_b = run_simulation_pack(rodada_dir / "sim-modelo-b-plan-origin", t0_49, t0_50, frozen_ov_50, startup_b, True)
+    with tempfile.TemporaryDirectory(prefix="kan28-sim-") as tmp_sim:
+        sim_root = Path(work_dir) if work_dir is not None else (Path(tmp_sim) if durable_info is not None else rodada_dir)
+        replay_a, metricas_a = run_simulation_pack(sim_root / "sim-modelo-a-prepare", t0_49, t0_50, frozen_ov_50, startup_a, True)
+        replay_b, metricas_b = run_simulation_pack(sim_root / "sim-modelo-b-plan-origin", t0_49, t0_50, frozen_ov_50, startup_b, True)
 
     wall_49 = physical["t0_49"]["clock"]["wall_ms"]
     budgets = {p: (p * wall_49) // 100 for p in PERCENTUAIS}
@@ -645,6 +696,8 @@ def analyze(rodada_dir: Path):
             ],
         },
     }
+    if durable_info is not None:
+        report["durable_inputs"] = durable_info
     return report
 
 
@@ -652,8 +705,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("rodada_dir", type=Path)
     parser.add_argument("--saida", type=Path, required=True)
+    parser.add_argument("--work-dir", type=Path, default=None)
     args = parser.parse_args()
-    report = analyze(args.rodada_dir)
+    report = analyze(args.rodada_dir, work_dir=args.work_dir)
     args.saida.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {args.saida}")
 

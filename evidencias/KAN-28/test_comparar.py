@@ -76,6 +76,18 @@ class CompararKan28Test(unittest.TestCase):
             self.assertEqual(comp["invocation_count_mismatches"], [])
         self.assertEqual(data["decision_adequacy"]["status"], "adequada_com_restricoes_explicitas")
         self.assertGreaterEqual(len(data["decision_adequacy"]["conditions"]), 5)
+        self.assertIn("durable_inputs", data)
+        self.assertEqual(data["durable_inputs"]["manifest_path"], "manifesto-insumos.json")
+
+    def test_regenerates_published_report_from_durable_inputs(self):
+        import json
+        import tempfile
+        durable_dir = c.BASE / "insumos-rodada-v1"
+        self.assertTrue((durable_dir / "manifesto-insumos.json").is_file())
+        published = json.loads((c.BASE / "validacao-fisica-50.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory(prefix="kan28-test-") as tmp:
+            regenerated = c.analyze(durable_dir, work_dir=c.Path(tmp))
+        self.assertEqual(regenerated, published)
 
 
 if __name__ == "__main__":

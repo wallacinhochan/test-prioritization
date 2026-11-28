@@ -73,15 +73,27 @@ Comparação da quantidade de métodos concluídos entre o **físico** (com ince
 4. **Explicitar o efeito do cache Maven frio nos cortes de 25% e 50%:** com cache frio (`~74 s`) e seleção de `78,6 s`, cortes de 25% (todos os cenários) e 50% (`T1–T3`) resultam em prefixos vazios válidos (`0` métodos) tanto na execução física quanto na simulação.
 5. **Limite quanto a falhas naturais:** como a revisão 50 apresentou **0 falhas naturais** em T0, a adequação comprovada cobre população, ordem, desfechos `pass`/`skip` e modelagem de tempo/prefixos; efeitos dependentes de ordem sobre falhas reais (flakiness ou poluição de estado) permanecem como ameaça documentada na [KAN-31](../KAN-31/ameacas-validade.md).
 
-## 5. Reprodução e testes
+## 5. Reprodução, insumos duráveis e testes
+
+### Verificação determinística imediata (sem Docker, a partir dos insumos duráveis versionados)
+
+Os insumos auditáveis de `rodada-v1` necessários para regenerar e verificar integralmente [`validacao-fisica-50.json`](validacao-fisica-50.json) estão versionados em [`insumos-rodada-v1/`](insumos-rodada-v1/) com manifesto de integridade [`insumos-rodada-v1/manifesto-insumos.json`](insumos-rodada-v1/manifesto-insumos.json) (contendo o SHA-256 de cada arquivo durável e também o SHA-256 dos arquivos brutos de origem em `local/rodada-v1/`, incluindo `invocacoes.json` e `eventos.tsv`):
+
+```powershell
+$python = "$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
+& $python -B evidencias/KAN-28/comparar.py evidencias/KAN-28/insumos-rodada-v1 --saida evidencias/KAN-28/local/verificacao-duravel.json
+& $python -B -m unittest discover -s evidencias/KAN-28 -v
+```
+
+Ao ler `insumos-rodada-v1/`, `comparar.py` confere o SHA-256 de todos os insumos duráveis antes de rodar o simulador KAN-23 e as métricas KAN-25–27. O teste `test_regenerates_published_report_from_durable_inputs` executa esse fluxo ponta a ponta e exige igualdade integral com [`validacao-fisica-50.json`](validacao-fisica-50.json).
+
+### Nova coleta física do zero (Docker)
 
 Na raiz do repositório, com Docker Linux ativo (`test-prioritization/commons-lang:kan13`), clone bare `../KAN-10-upstream.git` e JARs JUnit Platform 1.13.4 no `.m2`:
 
 ```powershell
 $python = "$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 & $python -B evidencias/KAN-28/executar_validacao.py rodada-nova
-& $python -B evidencias/KAN-28/comparar.py evidencias/KAN-28/local/rodada-nova --saida evidencias/KAN-28/local/rodada-nova/comparacao.json
-& $python -B -m unittest discover -s evidencias/KAN-28 -v
+& $python -B evidencias/KAN-28/empacotar_insumos.py evidencias/KAN-28/local/rodada-nova evidencias/KAN-28/local/insumos-rodada-nova
+& $python -B evidencias/KAN-28/comparar.py evidencias/KAN-28/local/insumos-rodada-nova --saida evidencias/KAN-28/local/rodada-nova/comparacao.json
 ```
-
-Os arquivos brutos de `rodada-v1` permanecem em `evidencias/KAN-28/local/rodada-v1/` (ignorado pelo Git); o manifesto consolidado versionado está em [`validacao-fisica-50.json`](validacao-fisica-50.json).

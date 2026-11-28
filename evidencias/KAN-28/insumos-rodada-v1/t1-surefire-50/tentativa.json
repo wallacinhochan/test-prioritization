@@ -1,0 +1,12 @@
+{
+  "label": "t1-surefire-50",
+  "mode": "surefire",
+  "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+  "position": 50,
+  "test_filter": "org.apache.commons.lang3.EnumUtilsTest,org.apache.commons.lang3.JavaVersionTest,org.apache.commons.lang3.LocaleUtilsTest,org.apache.commons.lang3.StringUtilsTest,org.apache.commons.lang3.SystemPropertiesTest,org.apache.commons.lang3.SystemUtilsTest,org.apache.commons.lang3.reflect.FieldUtilsTest,org.apache.commons.lang3.time.FastDateParserTest,org.apache.commons.lang3.time.FastDateParser_TimeZoneStrategyTest",
+  "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+  "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+  "start": "2026-11-28T00:40:09.320418+00:00",
+  "finish": "2026-11-28T00:42:52.700575+00:00",
+  "exit_code": 0
+}

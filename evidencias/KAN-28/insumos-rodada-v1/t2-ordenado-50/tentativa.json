@@ -1,0 +1,13 @@
+{
+  "label": "t2-ordenado-50",
+  "mode": "ordered_junit_launcher",
+  "scenario": "T2",
+  "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+  "position": 50,
+  "order_file_sha256": "fcedb7b8c237d217d994e8578766c05ccb4e5b5bdf90d1cac991b2ca0be28518",
+  "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+  "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+  "start": "2026-11-28T00:45:28.695124+00:00",
+  "finish": "2026-11-28T00:48:08.780279+00:00",
+  "exit_code": 0
+}

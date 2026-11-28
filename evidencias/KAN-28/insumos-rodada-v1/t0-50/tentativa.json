@@ -1,0 +1,12 @@
+{
+  "label": "t0-50",
+  "mode": "surefire",
+  "sha": "f24c027ff83b90beab2ec28696721200abb4f9e9",
+  "position": 50,
+  "test_filter": null,
+  "image": "sha256:7a7650e375c4c3534f0302953449f953e075f656f46d7a2dd2156892384fcc4a",
+  "archive_sha256": "547f623d8e17ffbfd925ef6bff4f74336f9e4a3f5ae6caca83606d4274f63cf5",
+  "start": "2026-11-28T00:35:09.746451+00:00",
+  "finish": "2026-11-28T00:40:03.567199+00:00",
+  "exit_code": 0
+}

@@ -569,5 +569,11 @@
       "Impacto de preparo em cache frio e custo de selecao nos orcamentos RQ2: com cache Maven frio (~74 s de preparo) e custo de selecao DIRTS + expansao de 78,58 s, todos os cenarios ficaram em 0 metodos no corte de 25% e T1-T3 permaneceram em 0 metodos no corte de 50% (concordancia exata entre fisico e simulado).",
       "Como a revisao 50 tem 0 falhas naturais em T0, esta validacao comprova fidelidade de populacao, ordem, desfechos pass/skip e modelagem de tempo/prefixo, mas NAO substitui validacao de deteccao de falhas naturais sob ordenacoes distintas (ex.: interacao entre testes ou flakiness dependente de ordem)."
     ]
+  },
+  "durable_inputs": {
+    "manifest_path": "manifesto-insumos.json",
+    "manifest_sha256": "de0f61d2b5e7941851fb46406ae2f7a48ef2e65dc1493df7602163e4b109b565",
+    "durable_files_verified": 35,
+    "raw_origin_files_recorded": 35
   }
 }
