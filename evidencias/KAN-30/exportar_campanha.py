@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -75,11 +76,12 @@ def export_campaign(data, evidence, digest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("consolidado", type=Path)
+    parser.add_argument("consolidado", type=Path, help="JSON original ou snapshot .json.gz")
     parser.add_argument("manifesto", type=Path)
     parser.add_argument("saida", type=Path)
     args = parser.parse_args()
-    raw = args.consolidado.read_bytes()
+    raw = (gzip.decompress(args.consolidado.read_bytes())
+           if args.consolidado.suffix == ".gz" else args.consolidado.read_bytes())
     digest = hashlib.sha256(raw).hexdigest()
     evidence = json.loads(args.manifesto.read_bytes())
     if digest != evidence["run_artifact_sha256"]["consolidado.json"]:

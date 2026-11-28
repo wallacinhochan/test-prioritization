@@ -32,12 +32,15 @@ A posição 96 fica excluída desta rodada primária. A avaliação histórica s
 
 ## Regeneração e trilha por SHA
 
-Com o produtor fixado em `fdffc77`, usar o consolidado validado e o manifesto versionável. O exportador exige correspondência SHA-256 e confere cobertura com o manifesto. O CSV expõe referências, custos, motivos de lacuna, denominadores, curvas, detecção e APFDc por bloco, SHA, cenário e orçamento. Campos vazios representam valores ausentes ou indefinidos conforme os estados e denominadores na mesma linha.
+O [snapshot derivado](consolidado-lote-10.json.gz) preserva os bytes do consolidado validado em `fdffc77`. Foi empacotado com gzip e `mtime=0`. O exportador descomprime o snapshot e confere o SHA-256 original e a cobertura contra o [manifesto KAN-29](../KAN-29/resultado-campanha-lote-10.json). Assim, os custos medidos de inferência e treino são reproduzidos a partir do registro arquivado.
+
+Execute a partir da raiz de um checkout limpo, com Python 3:
 
 ```powershell
-$kan29 = '../KAN-29-lote10/evidencias/KAN-29'
 $out = Join-Path ([System.IO.Path]::GetTempPath()) 'kan30-campanha-lote10.csv'
-python -B evidencias/KAN-30/exportar_campanha.py "$kan29/local/campanha-10-publicacao/consolidado.json" "$kan29/resultado-campanha-lote-10.json" $out
+python -B evidencias/KAN-30/exportar_campanha.py evidencias/KAN-30/consolidado-lote-10.json.gz evidencias/KAN-29/resultado-campanha-lote-10.json $out
 ```
+
+O CSV tem 1.296 linhas com referências, custos, lacunas, denominadores, curvas, detecção e APFDc por bloco, SHA, cenário e orçamento. Campos vazios representam valores ausentes ou indefinidos conforme os estados e denominadores da mesma linha.
 
 A campanha produtora e a auditoria histórica já foram integradas via PRs #30 e #31. O fechamento do inventário, a revisão científica e o aceite do roteiro pelo grupo seguem pendentes. [Manifesto da campanha integrado em d8548dd](https://github.com/wallacinhochan/test-prioritization/blob/d8548dd/evidencias/KAN-29/resultado-campanha-lote-10.json) · [Auditoria integrada em 2cc567b](https://github.com/wallacinhochan/test-prioritization/blob/2cc567b/evidencias/KAN-29/auditoria-disponibilidade-historica.md)
