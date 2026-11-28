@@ -26,6 +26,8 @@ A auditoria histórica em `e60b12b` comprovou **54 publicações retrospectivas 
 
 Na revisão 50, T0–T3 observaram os mesmos três de quatro mutantes. Um ficou indeterminado. KNN e RF anteciparam dois primeiros postos observados e atrasaram um frente a T1. Os dois ganhos compartilham a assinatura dos primeiros detectores. Essa evidência descreve postos no replay de mutantes. [Fonte e lacunas por mutante](analise-provisoria.md)
 
+Em uma rodada histórica de mutação separada, nas posições 15, 26, 42, 50 e 96, o T1 estático daquela rodada preservou **18/18 mutantes detectados por T0** entre 20 avaliados. Os outros dois, nas posições 50 e 96, permaneceram indeterminados e ficaram fora do denominador. O resultado descreve preservação no replay sintético histórico. O oráculo natural da campanha ponderada tem denominador zero. [Replay histórico de mutantes](https://github.com/wallacinhochan/test-prioritization/blob/2cc567b/evidencias/MUTACAO/t1/README.md#resultado-final-com-a-posi%C3%A7%C3%A3o-96)
+
 A posição 96 fica excluída desta rodada primária. A avaliação histórica separada ocorreu após congelamento. [Registro histórico](../MUTACAO/t1/README.md)
 
 ## Regeneração e trilha por SHA
@@ -38,4 +40,4 @@ $out = Join-Path ([System.IO.Path]::GetTempPath()) 'kan30-campanha-lote10.csv'
 python -B evidencias/KAN-30/exportar_campanha.py "$kan29/local/campanha-10-publicacao/consolidado.json" "$kan29/resultado-campanha-lote-10.json" $out
 ```
 
-A integração final do PR #28 depende da integração do PR #30 da KAN-29 com referência estável ao manifesto e instruções de reprodução. A rodada final deve revisar a bibliografia, a rastreabilidade dos cortes e a conclusão científica e registrar a revisão do roteiro pelo grupo.
+A campanha produtora e a auditoria histórica já foram integradas via PRs #30 e #31. O fechamento do inventário, a revisão científica e o aceite do roteiro pelo grupo seguem pendentes. [Manifesto da campanha integrado em d8548dd](https://github.com/wallacinhochan/test-prioritization/blob/d8548dd/evidencias/KAN-29/resultado-campanha-lote-10.json) · [Auditoria integrada em 2cc567b](https://github.com/wallacinhochan/test-prioritization/blob/2cc567b/evidencias/KAN-29/auditoria-disponibilidade-historica.md)
