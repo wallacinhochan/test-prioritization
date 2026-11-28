@@ -15,7 +15,7 @@ EVIDENCE = BASE.parent
 sys.path.insert(0, str(EVIDENCE / 'KAN-21'))
 from ranking import (FEATURES, FOREST, OVERHEAD_FIELDS, RANK_FIELDS, ROOT, digest,
                      ordinal, rank_revision, records, require, write_csv, write_json)
-from piloto import KNN, rank_scores
+from piloto import KNN, load_training_config, random_forest_weights, rank_scores
 
 KEYS = ('position', 'commit_sha', 'test_id')
 SELECTION_FIELDS = ('commit_sha', 'scenario', 'test_id', 'selected', 'selection_reason',
@@ -134,8 +134,9 @@ def estimators():
 
 
 def replay(commits, labeled, availability, features, costs, reference, cadence=10,
-           make_models=estimators, feature_fields=FEATURES):
+           make_models=estimators, feature_fields=FEATURES, rf_strategy='baseline'):
     require(cadence > 0, 'Cadencia deve ser positiva')
+    require(rf_strategy in ('baseline', 'ponderacao'), 'Estrategia RF invalida')
     rankings, overhead, windows, coverage, fits = [], [], [], [], {}
     active = None
 
@@ -178,6 +179,10 @@ def replay(commits, labeled, availability, features, costs, reference, cadence=1
                 window['status'] = 'no_new_labels'
             else:
                 models = make_models()
+                if rf_strategy == 'ponderacao' and len({
+                        float(row['target_synthetic']) > 0 for row in eligible}) < 2:
+                    del models['T3']
+                    window['scenario_gaps'] = {'T3': 'insufficient_labels_for_weighting'}
                 fit_ns = {}
                 for scenario, model in models.items():
                     rows = eligible
@@ -187,7 +192,12 @@ def replay(commits, labeled, availability, features, costs, reference, cadence=1
                     x = [vector(row) for row in rows]
                     y = [float(row['target_synthetic']) for row in rows]
                     start = perf_counter_ns()
-                    model.fit(x, y)
+                    if scenario == 'T3' and rf_strategy == 'ponderacao':
+                        weights, weighting = random_forest_weights(y, rf_strategy)
+                        model.fit(x, y, sample_weight=weights)
+                        window['rf_weighting'] = weighting
+                    else:
+                        model.fit(x, y)
                     fit_ns[scenario] = perf_counter_ns() - start
                 window.update(status='fit', fit_ns=fit_ns, training_rows=len(eligible),
                               first_ranked_sha=None, first_ranked_position=None,
@@ -208,6 +218,9 @@ def replay(commits, labeled, availability, features, costs, reference, cadence=1
             entry['status'] = 'no_model'
         else:
             entry['status'] = 'ranked'
+            if 'scenario_gaps' in active:
+                entry['status'] = 'partially_ranked'
+                entry['scenario_gaps'] = active['scenario_gaps']
             entry['inference_ns'] = {}
             source = f'{reference}#{active["id"]}'
             first_use = active['first_ranked_sha'] is None
@@ -238,12 +251,15 @@ def run(args):
     names = ('commits', 'train', 'availability', 'features', 'selection', 't1', 'overhead')
     commits, labeled, availability, features, costs, inputs = load_inputs(
         {name: getattr(args, name) for name in names})
+    training, training_source = load_training_config(args.configuracao_treino)
     reference = output.relative_to(ROOT).as_posix() + '/manifesto.json'
     rankings, overhead, windows, coverage, fits = replay(
-        commits, labeled, availability, features, costs, reference, args.cadence)
+        commits, labeled, availability, features, costs, reference, args.cadence,
+        rf_strategy=training['RandomForest']['balanceamento'])
     manifest = {
         'cadence': args.cadence, 'inputs': inputs, 'features': FEATURES,
         'knn': KNN, 'forest': FOREST, 'windows': windows, 'coverage': coverage,
+        'training_config': {**training_source, 'policy': training},
         'environment': {'python': platform.python_version(), 'platform': platform.platform(),
                         'scikit-learn': version('scikit-learn'), 'joblib': version('joblib'),
                         'clock': 'perf_counter_ns', 'cache': 'uncontrolled'},
@@ -271,6 +287,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run')
     parser.add_argument('--cadence', type=int, default=10)
+    parser.add_argument('--configuracao-treino', type=Path,
+                        help='JSON versionado de treino; o padrao usa o baseline')
     for field in ('commits', 'train', 'availability', 'features', 'selection', 't1', 'overhead'):
         parser.add_argument('--' + field, type=Path, required=True)
     run(parser.parse_args())

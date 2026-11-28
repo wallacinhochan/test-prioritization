@@ -3,6 +3,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import inspect
 import json
 import platform
 import re
@@ -37,12 +38,20 @@ EXTRA_LOTS = {
         "9b309af2cd45780637db33f46e4859a2c7da7f16",
         "0dc5c26025f4a07fe593779f8a0cfffc109b8b3f35941be241c4009166bdf451",
     ),
+    "06": ("congelado-expansao-lote-06", "24df14fd8007f030bdcaaba18198030243e7af45", "12ea60e4226b457a2f985438f527a864dd76c76682802dcc4e8e275407d664c0"),
+    "07": ("congelado-expansao-lote-07", "f1e6ccea4ce714084860438dfb24450475899957", "04c632571ebaf22c4045438db2d65ffeb17f94eb88349af35d377762aa34ce2b"),
+    "08": ("congelado-expansao-lote-08", "bd22a9735ea5f424bec047d86cf602236507ba3b", "04e2f60e1ccb1aafe20f6566f05398d110b48d0c9a3fc1ea5fac8b0fb255f8d7"),
+    "09": ("congelado-expansao-lote-09", "d75541d3dd14d47225465ab3fa063156c3fdbe15", "b83cd6945d1ba706df249470970a70cc565ed59aa19fa3639ebad3bd57c3bb93"),
+    "10": ("congelado-expansao-lote-10", "0d09cf52f02a116dca7c37eb9bb9625b351c23ae", "b98a94fec3ddcf34c961326c44fb7d428493820a6aac8cf1a1da6dd31c78bbbb"),
 }
 FREEZE_50 = "a06d381c7a9e0fc896e7c5ae84d94a452eedc56a"
 AUX_EVAL_50 = "d2c0e7ad276dd567d8e063306ebbf23662d51866"
 FROZEN_50_DIR = "evidencias/KAN-19/expansao50-experimental-v1"
 FEATURE_FIELDS = ("comprimento_nome", "quantidade_parametros", "classe_aninhada")
 HOLDOUT = 96
+PRIMARY = tuple(p for p in range(51, 101) if p != HOLDOUT)
+VALIDATION = tuple(range(46, 51))
+T0_PACKAGES = ("46-56", "57-60", "61-63", "64-70", "71-80", "81-90", "91-100-sem96")
 
 
 def digest(data: bytes) -> str:
@@ -81,16 +90,20 @@ def round_ms(value) -> str:
 
 def select_lots(ate_lote: str = "04"):
     lots = dict(BASE_LOTS)
-    if ate_lote == "04":
-        return lots
-    if ate_lote == "05":
-        lot_name, commit, manifest_sha = EXTRA_LOTS["05"]
-        lots[lot_name] = (commit, manifest_sha)
-        return lots
-    raise ValueError(f"Lote final nao suportado: {ate_lote}")
+    if ate_lote != "04" and ate_lote not in EXTRA_LOTS:
+        raise ValueError(f"Lote final nao suportado: {ate_lote}")
+    for number, (lot_name, commit, manifest_sha) in EXTRA_LOTS.items():
+        if number <= ate_lote:
+            lots[lot_name] = (commit, manifest_sha)
+    return lots
 
 
-def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04"):
+def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04", rf_strategy: str = "baseline"):
+    rf_options = {}
+    if rf_strategy != "baseline":
+        if "rf_strategy" not in inspect.signature(kan22_replay.replay).parameters:
+            raise ValueError("RF ponderada requer integração da implementação KAN-22")
+        rf_options["rf_strategy"] = rf_strategy
     work_dir.mkdir(parents=True, exist_ok=True)
     tables = defaultdict(list)
     commits_raw = None
@@ -101,7 +114,8 @@ def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04"):
     consolidado_doc = (
         "evidencias/KAN-29/consolidado-58-60.json"
         if ate_lote == "04"
-        else "evidencias/KAN-29/consolidado-58-63.json"
+        else "evidencias/KAN-29/consolidado-58-63.json" if ate_lote == "05"
+        else "evidencias/KAN-29/README.md"
     )
 
     for lot, (commit, expected_manifest_sha) in select_lots(ate_lote).items():
@@ -153,6 +167,7 @@ def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04"):
     # Write inputs for KAN-22 replay
     inp = work_dir / "kan22_entradas"
     inp.mkdir(parents=True, exist_ok=True)
+    # KAN-22 requires the complete audit chronology; holdout carries only its audit SHA.
     write_csv(inp / "commits.csv", ("position", "commit_sha"), sorted(commits.items()))
     write_csv(inp / "selection.csv", kan22_replay.SELECTION_FIELDS,
               [tuple(r[f] for f in kan22_replay.SELECTION_FIELDS) for r in tables["selection"]])
@@ -178,6 +193,7 @@ def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04"):
     t23_ranks, t23_ov, windows, cov, _ = kan22_replay.replay(
         c_map, labeled, avail, feats, costs, consolidado_doc,
         feature_fields=FEATURE_FIELDS,
+        **rf_options,
     )
 
     # Also load frozen rankings/overhead for position 50 (technical validation block)
@@ -231,6 +247,7 @@ def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04"):
         "kan22_coverage": cov,
         "feature_ns": feature_ns,
         "historical_ranking_rows": len(hist[0]),
+        "rf_strategy": rf_strategy,
     }
 
 
@@ -262,7 +279,8 @@ def verify_durable_manifest(folder: Path | None):
     }
 
 
-def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dirs=None):
+def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dirs=None,
+                    allow_mixed_configurations=False):
     entries = {}
     win_durable = verify_durable_manifest(t0_window_dir)
     ref_durable = verify_durable_manifest(t0_49_50_dir)
@@ -276,6 +294,10 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
             "sha": att["sha"],
             "attempt_id": f"kan29-{att['label']}",
             "finish": att["finish"],
+            "exit_code": att.get("exit_code"),
+            "available_at": att.get("derived_available_locally_at"),
+            "configuration": win_manifest.get("configuration"),
+            "image_base_label": win_manifest.get("image_base_label"),
             "image": att["image"],
             "derivados": deriv,
             "resumo": resumo,
@@ -289,7 +311,8 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
     for extra_dir in extra_t0_dirs or []:
         extra_durable = verify_durable_manifest(extra_dir)
         extra_manifest = json.loads((extra_dir / "coleta_t0_manifesto.json").read_text(encoding="utf-8"))
-        if extra_manifest["image_base_label"] != win_manifest["image_base_label"]:
+        if (not allow_mixed_configurations
+                and extra_manifest["image_base_label"] != win_manifest["image_base_label"]):
             raise ValueError(
                 f"image_base_label divergente em {extra_dir}: {extra_manifest['image_base_label']}"
             )
@@ -304,6 +327,10 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
                 "sha": att["sha"],
                 "attempt_id": f"kan29-{att['label']}",
                 "finish": att["finish"],
+                "exit_code": att.get("exit_code"),
+                "available_at": att.get("derived_available_locally_at"),
+                "configuration": extra_manifest.get("configuration"),
+                "image_base_label": extra_manifest.get("image_base_label"),
                 "image": att["image"],
                 "derivados": deriv,
                 "resumo": resumo,
@@ -318,11 +345,23 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
                 att = m28["attempts"][label]
                 deriv = t0_49_50_dir / label / "derivados"
                 resumo = json.loads((deriv / "resumo.json").read_text(encoding="utf-8"))
+                if pos in entries:
+                    raise ValueError(f"Posicao T0 duplicada nas entradas: {pos}")
                 entries[pos] = {
                     "position": pos,
                     "sha": att["sha"],
                     "attempt_id": f"kan28-{label}",
                     "finish": att["finish"],
+                    "exit_code": att.get("exit_code"),
+                    "available_at": att.get("derived_available_locally_at"),
+                    # KAN-28/README.md documents the unfiltered Surefire setup.
+                    "configuration": {
+                        "platform": "linux/amd64", "timezone": "UTC", "maven_cache_initial": "cold",
+                        "surefire_forks": 1, "junit_parallel": False,
+                        "executor": "piloto-surefire.sh/full-suite",
+                        "wall_interval": "prepare_start through reports_finish in container",
+                    } if att.get("mode") == "surefire" and att.get("test_filter") is None else None,
+                    "image_base_label": m28.get("image_base_label"),
                     "image": att["image"],
                     "derivados": deriv,
                     "resumo": resumo,
@@ -332,6 +371,8 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
             m49 = json.loads((t0_49_50_dir / "coleta_t0_manifesto.json").read_text(encoding="utf-8"))
             for att in m49["attempts"]:
                 pos = att["position"]
+                if pos in entries:
+                    raise ValueError(f"Posicao T0 duplicada nas entradas: {pos}")
                 deriv = t0_49_50_dir / att["label"] / "derivados"
                 resumo = json.loads((deriv / "resumo.json").read_text(encoding="utf-8"))
                 entries[pos] = {
@@ -339,6 +380,10 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
                     "sha": att["sha"],
                     "attempt_id": f"kan29-{att['label']}",
                     "finish": att["finish"],
+                    "exit_code": att.get("exit_code"),
+                    "available_at": att.get("derived_available_locally_at"),
+                    "configuration": m49.get("configuration"),
+                    "image_base_label": m49.get("image_base_label"),
                     "image": att["image"],
                     "derivados": deriv,
                     "resumo": resumo,
@@ -352,21 +397,197 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
     return entries, win_manifest, durable_meta
 
 
+def instant(value):
+    dt = datetime.fromisoformat(value)
+    if dt.utcoffset() is None:
+        raise ValueError(f"Data sem fuso: {value}")
+    return dt
+
+
+def campaign_reference(entry, run):
+    available = entry.get("available_at")
+    if (not available or not entry.get("configuration") or not entry.get("image_base_label")
+            or not campaign_complete(entry, run)
+            or not run["suite_duration_ms"] or int(run["suite_duration_ms"]) <= 0):
+        return None
+    if instant(available) < instant(entry["finish"]):
+        raise ValueError(f"Disponibilidade anterior ao encerramento: {entry['position']}")
+    return {"attempt": entry["attempt_id"], "available_at": available,
+            "configuration": campaign_config(entry)}
+
+
+def campaign_complete(entry, run):
+    resumo = entry["resumo"]
+    code = entry["exit_code"]
+    natural = (code == 1 and resumo.get("execution_classification") == "complete_natural_failure"
+               and resumo.get("xml_outcomes", {}).get("fail", 0) > 0
+               and resumo.get("surefire_final_summary") and resumo.get("surefire_failure_reported")
+               and resumo.get("surefire_fork_dumps") == [])
+    return ((code == 0 or natural) and run["run_status"] == "complete" and not resumo["gaps"]
+            and resumo["xml_cases"] > 0 and resumo["matched_cases"] == resumo["xml_cases"])
+
+
+def campaign_config(entry):
+    return {"image": entry["image"], "base_image": entry["image_base_label"],
+            "conditions": entry["configuration"]}
+
+
+def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, historical):
+    instant(cutoff)
+    universe = VALIDATION + PRIMARY
+    commits = t123["commits"]
+    historical_dates = historical.get("cutoffs", {})
+    historical_publications = historical.get("t0_publications", {})
+    if (set(historical) - {"cutoffs", "t0_publications"}
+            or set(historical_dates) - {str(pos) for pos in universe}
+            or set(historical_publications) - {str(pos) for pos in entries}):
+        raise ValueError("Cortes históricos fora do recorte")
+    references = {}
+    historical_references = {}
+    for pos, entry in entries.items():
+        reference = campaign_reference(entry, runs[pos])
+        if reference:
+            references[commits[pos]] = reference
+        publication = historical_publications.get(str(pos))
+        if publication:
+            if not publication.get("source_ref"):
+                raise ValueError(f"Publicação histórica sem evidência: {pos}")
+            historical_reference = campaign_reference(
+                {**entry, "available_at": publication["available_at"]}, runs[pos])
+            if historical_reference:
+                historical_references[commits[pos]] = {
+                    **historical_reference, "publication_source_ref": publication["source_ref"]}
+
+    scenarios = ("T0", "T1", "T2", "T3")
+    ranks = {(sha, sc) for sha, sc, *_ in t123["ranking_rows"]}
+    ranking_coverage = {r["position"]: r for r in t123["kan22_coverage"]}
+    blocks = {}
+    for mode, dates in (("technical", {str(p): {"cutoff": cutoff} for p in universe}),
+                        ("historical", historical_dates)):
+        targets = {}
+        missing = {}
+        for pos in universe:
+            sha = commits[pos]
+            entry = entries.get(pos)
+            date = dates.get(str(pos), {})
+            if not date.get("cutoff") or (mode == "historical" and not date.get("source_ref")):
+                missing[pos] = "historical_cutoff_unproven"
+                continue
+            instant(date["cutoff"])
+            if (not entry or not campaign_complete(entry, runs[pos])
+                    or not entry["configuration"] or not entry["image_base_label"]):
+                missing[pos] = "current_t0_unavailable"
+                continue
+            clk = entry["resumo"]["clock"]
+            startup = round((clk["plan_origin_lower_ns"] + clk["plan_origin_upper_ns"]) / 2_000_000)
+            lot = t123["lot_by_pos"].get(pos) if mode == "technical" else None
+            selection_ref = (f"evidencias/KAN-18/{lot[0]}/manifesto.json@{lot[1]}#posicao-{pos:03d}"
+                             if lot else None)
+            rank_refs = {sc: (selection_ref if sc == "T1" else
+                             f"{FROZEN_50_DIR}/rankings.csv@{FREEZE_50}#{sc}" if pos == 50 else
+                             f"{t123['consolidado_doc']}#janela-50-{sc}")
+                         for sc in scenarios[1:] if lot and (sha, sc) in ranks}
+            startup_scenarios = ("T0", *rank_refs)
+            targets[sha] = {"cutoff": date["cutoff"], "cutoff_source_ref": date.get("source_ref"),
+                            "configuration": campaign_config(entry), "selection_ref": selection_ref,
+                            "ranking_refs": rank_refs,
+                            "startup": {sc: {"duration_ms": startup,
+                                             "source_ref": f"{entry['attempt_id']}#plan_origin_mid_ms"}
+                                        for sc in startup_scenarios}}
+        manifest = {"contract_version": "0.1.0", "data_kind": f"kan29_{mode}_campaign",
+                    "references": references if mode == "technical" else historical_references,
+                    "targets": targets}
+        path = pack / "manifesto.json"
+        path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (out_dir / f"manifesto_{mode}.json").write_bytes(path.read_bytes())
+        replay = (kan23_simular.simular(pack) if targets else
+                  {"contract_version": manifest["contract_version"],
+                   "data_kind": manifest["data_kind"], "cuts": []})
+        metrics = avaliar_metricas(pack, replay) if targets else {"revisoes": []}
+        (out_dir / f"replay_{mode}.json").write_text(json.dumps(replay) + "\n", encoding="utf-8")
+        by_pos = defaultdict(list)
+        for c in replay["cuts"]:
+            by_pos[c["commit_order"]].append({
+                "scenario": c["scenario"], "percent": c["percent"], "budget_ms": c["budget_ms"],
+                "reference": c["reference"], "status": c["status"], "gap": c["gap"],
+                "completed_methods": None if c["prefix"] is None else len(c["prefix"]),
+            })
+        del replay
+        metrics_by_pos = {
+            r["commit_order"]: {"rq1": r["rq1"], "apfdc": r["apfdc"],
+                                "rq2": [{k: c[k] for k in
+                                         ("scenario", "percent", "falhas_t0", "detectadas",
+                                          "proporcao", "primeira_falha_ms",
+                                          "estado_primeira_falha", "curva", "motivo")}
+                                        for c in r["rq2"]]}
+            for r in metrics["revisoes"]
+        }
+        blocks[mode] = {}
+        for group, positions in (("primary", PRIMARY), ("validation_reference", VALIDATION)):
+            rows = []
+            for pos in positions:
+                coverage = ranking_coverage.get(pos, {}) if mode == "technical" else {}
+                rows.append({"position": pos, "commit_sha": commits[pos],
+                             "status": "evaluated" if pos in by_pos else "unavailable",
+                             "reason": missing.get(pos),
+                             "cutoff": dates.get(str(pos), {}).get("cutoff"),
+                             "ranking_status": coverage.get("status"),
+                             "model_window": coverage.get("model_window"),
+                             "ranking_gaps": coverage.get("scenario_gaps", {}),
+                             "cuts": by_pos.get(pos), "metrics": metrics_by_pos.get(pos)})
+            blocks[mode][group] = {"universe": list(positions), "revisions": rows,
+                                   "common_positions_by_percent": {
+                                       str(p): [pos for pos in positions
+                                                if sum(c["percent"] == p and c["status"] == "available"
+                                                       for c in by_pos.get(pos, ())) == len(scenarios)]
+                                       for p in (25, 50, 75)}}
+    (pack / "manifesto.json").write_bytes((out_dir / "manifesto_technical.json").read_bytes())
+    return {"ticket": "KAN-29", "data_kind": "kan29_campaign",
+            "technical_cutoff": cutoff, "holdout": {"position": 96, "labels_read": False},
+            "coverage": {"primary_size": len(PRIMARY), "validation_reference_size": len(VALIDATION),
+                         "t0_positions": sorted(entries),
+                         "t1_positions": sorted(t123["lot_by_pos"]),
+                         "missing_t0_primary": sorted(set(PRIMARY) - entries.keys()),
+                         "missing_t0_validation_reference": sorted(set(VALIDATION) - entries.keys())},
+            "sources": {"t0_packages": durable, "t1_lots": t123["lot_sources"],
+                        "technical_training_freeze": FREEZE_50,
+                        "technical_rf_strategy": t123["rf_strategy"],
+                        "technical_model_windows": t123["windows"],
+                        "validation_50_rf_strategy": "frozen_baseline",
+                        "historical_ranking_rows": t123["historical_ranking_rows"],
+                        "t0_attempts": {str(p): {"attempt": e["attempt_id"], "finish": e["finish"],
+                                                 "availability": e["available_at"],
+                                                 "reference_usable": commits[p] in references}
+                                        for p, e in sorted(entries.items())}},
+            **blocks}
+
+
 def consolidate(
     t0_window_dir: Path,
     out_dir: Path,
     t0_49_50_dir: Path | None = None,
     extra_t0_dirs=None,
     ate_lote: str = "04",
+    technical_cutoff: str | None = None,
+    historical_cutoffs=None,
+    rf_strategy: str = "baseline",
 ):
     out_dir.mkdir(parents=True, exist_ok=True)
-    t123 = prepare_t1_t2_t3(out_dir / "intermediarios", ate_lote=ate_lote)
+    if rf_strategy != "baseline" and technical_cutoff is None:
+        raise ValueError("RF ponderada é uma opção explícita da campanha técnica")
+    campaign = technical_cutoff is not None
+    if ate_lote > "05" and not campaign:
+        raise ValueError("A ampliação requer --corte-tecnico com fuso explícito")
+    t123 = prepare_t1_t2_t3(out_dir / "intermediarios", ate_lote=ate_lote, rf_strategy=rf_strategy)
     t0_entries, win_manifest, durable_meta = load_t0_entries(
-        t0_window_dir, t0_49_50_dir, extra_t0_dirs=extra_t0_dirs
+        t0_window_dir, t0_49_50_dir, extra_t0_dirs=extra_t0_dirs,
+        allow_mixed_configurations=campaign,
     )
 
+    if campaign and HOLDOUT in t0_entries:
+        raise ValueError("Holdout presente nos insumos T0")
     images = {e["image"] for e in t0_entries.values()}
-    if len(images) != 1:
+    if not campaign and len(images) != 1:
         raise ValueError(f"Imagens T0 divergentes entre tentativas: {images}")
     image_id = next(iter(images))
     config_id = f"kan13|{image_id}|linux/amd64|UTC|cold|1fork|serial"
@@ -376,6 +597,8 @@ def consolidate(
     pack.mkdir(parents=True, exist_ok=True)
 
     commits_rows = list(csv.DictReader(t123["commits_raw"].decode("utf-8-sig").splitlines()))
+    if campaign:
+        commits_rows = [r for r in commits_rows if int(r["commit_order"]) != HOLDOUT]
     t0_shas = {e["sha"] for e in t0_entries.values()}
     for row in commits_rows:
         if row["commit_sha"] in t0_shas:
@@ -384,14 +607,23 @@ def consolidate(
               [[r[k] for k in commits_rows[0].keys()] for r in commits_rows])
 
     t0_runs_rows, t0_results_rows = [], []
+    campaign_runs = {}
     for pos in sorted(t0_entries):
         deriv = t0_entries[pos]["derivados"]
         with _open_text_maybe_gz(deriv / "t0_runs.csv") as fh:
-            for r in csv.DictReader(fh):
+            runs = list(csv.DictReader(fh))
+            if campaign and (len(runs) != 1 or runs[0]["commit_sha"] != t123["commits"][pos]
+                             or t0_entries[pos]["sha"] != t123["commits"][pos]
+                             or runs[0]["scenario"] != "T0"):
+                raise ValueError(f"Tentativa T0 incompatível com auditoria: {pos}")
+            for r in runs:
                 t0_runs_rows.append((r["commit_sha"], r["scenario"], r["run_status"],
                                      r["suite_duration_ms"], r["source_ref"]))
+                campaign_runs[pos] = r
         with _open_text_maybe_gz(deriv / "t0_results.csv") as fh:
             for r in csv.DictReader(fh):
+                if campaign and (r["commit_sha"] != t123["commits"][pos] or r["scenario"] != "T0"):
+                    raise ValueError(f"Resultado T0 incompatível com auditoria: {pos}")
                 t0_results_rows.append((r["commit_sha"], r["scenario"], r["test_id"], r["outcome"],
                                         r["duration_ms"], r["execution_order"], r["source_ref"]))
 
@@ -403,6 +635,10 @@ def consolidate(
     write_csv(pack / "selection.csv", kan22_replay.SELECTION_FIELDS, t123["selection_rows"])
     write_csv(pack / "rankings.csv", kan22_replay.RANK_FIELDS, t123["ranking_rows"])
     write_csv(pack / "overhead.csv", kan22_replay.OVERHEAD_FIELDS, t123["overhead_rows"])
+
+    if campaign:
+        return consolidate_campaign(pack, out_dir, t123, t0_entries, campaign_runs,
+                                    durable_meta, technical_cutoff, historical_cutoffs or {})
 
     # Build KAN-23 manifesto using Model B startup (plan_origin_mid_ms, approved in KAN-28)
     # Chronological technical availability: each prior T0 available 1s before target cutoff
@@ -581,19 +817,36 @@ def consolidate(
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("t0_window_dir", type=Path, help="Diretorio gerado por coletar_t0_janela.py")
+    parser.add_argument("t0_window_dir", type=Path, nargs="?", help="Diretorio gerado por coletar_t0_janela.py")
     parser.add_argument("--extra-t0-dir", type=Path, action="append", default=[], help="Diretorio adicional com coleta T0 consecutiva")
     parser.add_argument("--t0-49-50-dir", type=Path, default=None, help="Opcional: rodada-v1 da KAN-28 com T0 49 e 50")
-    parser.add_argument("--ate-lote", choices=("04", "05"), default="04", help="Ultimo lote congelado T1 a incluir")
+    parser.add_argument("--ate-lote", choices=("04", *EXTRA_LOTS), default="04", help="Ultimo lote congelado T1 a incluir")
+    parser.add_argument("--corte-tecnico", help="Instante ISO 8601 com fuso")
+    parser.add_argument("--cortes-historicos", type=Path,
+                        help="JSON com cutoffs e publicações T0 históricas comprovados")
+    parser.add_argument("--rf-strategy", choices=("baseline", "ponderacao"), default="baseline")
     parser.add_argument("--work-dir", type=Path, required=True, help="Diretorio local de saida do pacote KAN-15")
     parser.add_argument("--saida", type=Path, required=True, help="JSON consolidado versionavel")
     args = parser.parse_args()
+    if args.t0_window_dir is None:
+        if not args.corte_tecnico:
+            parser.error("informe t0_window_dir ou --corte-tecnico")
+        args.t0_window_dir = BASE / "insumos-t0-57-60"
+        args.extra_t0_dir = [BASE / f"insumos-t0-{label}" for label in T0_PACKAGES if label != "57-60"] + args.extra_t0_dir
+        args.t0_49_50_dir = args.t0_49_50_dir or BASE.parent / "KAN-28" / "insumos-rodada-v1"
+    historical = (json.loads(args.cortes_historicos.read_text(encoding="utf-8"))
+                  if args.cortes_historicos else None)
+    if historical is not None and not args.corte_tecnico:
+        parser.error("--cortes-historicos exige --corte-tecnico")
     result = consolidate(
         args.t0_window_dir,
         args.work_dir,
         args.t0_49_50_dir,
         extra_t0_dirs=args.extra_t0_dir,
         ate_lote=args.ate_lote,
+        technical_cutoff=args.corte_tecnico,
+        historical_cutoffs=historical,
+        rf_strategy=args.rf_strategy,
     )
     args.saida.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {args.saida}")

@@ -1,8 +1,9 @@
+from base64 import b64encode
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from reconciliar_t0 import alinhar, descritor, exportar_kan15
+from reconciliar_t0 import alinhar, descritor, exportar_kan15, reconciliar
 
 
 class ColetaTest(unittest.TestCase):
@@ -54,3 +55,49 @@ class ColetaTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "T0 incompleto"):
                 exportar_kan15(pasta, resumo, [], "a" * 40, "evidencia")
             self.assertEqual(list(pasta.iterdir()), [])
+    def test_surefire_falha_natural_completa_e_rejeita_relatorio_truncado(self):
+        with TemporaryDirectory() as temp:
+            pasta = Path(temp)
+            evidencia = pasta / "evidencia"
+            reports = evidencia / "surefire-reports"
+            reports.mkdir(parents=True)
+            uid = "[engine:junit-jupiter]/[class:p.T]/[method:testFail()]"
+            eventos = [(0, "plan_start", "", "", ""),
+                       (1, "start", uid, "p.T#testFail()", ""),
+                       (16_000_000, "finish", uid, "p.T#testFail()", "FAILED"),
+                       (27_000_000, "plan_finish", "", "", "")]
+            linhas = ["seq\tns\tevent\tunique_id_b64\tsource_b64\tdetail_b64"]
+            for seq, (ns, evento, *valores) in enumerate(eventos, 1):
+                codificados = [b64encode(v.encode()).decode() for v in valores]
+                linhas.append("\t".join([str(seq), str(ns), evento, *codificados]))
+            (evidencia / "eventos.tsv").write_text("\n".join(linhas) + "\n", encoding="utf-8")
+            (evidencia / "eventos.tsv.clock.tsv").write_text(
+                "start\t0\t10.02\t0\nfinish\t30000000\t10.05\t30000000\n", encoding="utf-8")
+            (evidencia / "marcos.tsv").write_text(
+                "prepare_start\t9.00\nrunner_start\t10.00\nreports_start\t10.08\nreports_finish\t10.10\n",
+                encoding="utf-8")
+            xml = reports / "TEST-p.T.xml"
+            xml.write_text('<testsuite><testcase classname="p.T" name="testFail"><failure/>'
+                           '</testcase></testsuite>', encoding="utf-8")
+            log = pasta / "maven.log"
+            log.write_text(
+                "[INFO] Results:\n[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0\n"
+                "[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:"
+                "3.5.4:test (default-cli) on project sample: There are test failures.\n",
+                encoding="utf-8")
+            resumo, _, metodos = reconciliar(evidencia)
+            saida = pasta / "out"
+            saida.mkdir()
+            estado = exportar_kan15(saida, resumo, metodos, "a" * 40, "fixture", 1, ["full-suite", "1", "0"])
+            self.assertEqual(estado, "complete_natural_failure")
+            self.assertIn(",fail,16,1,", (saida / "t0_results.csv").read_text())
+            self.assertIn(",complete,", (saida / "t0_runs.csv").read_text())
+            with self.assertRaisesRegex(ValueError, "Código de saída"):
+                exportar_kan15(saida, resumo, metodos, "a" * 40, "fixture", 1, ["filtered", "1", "0"])
+            with self.assertRaisesRegex(ValueError, "Código de saída"):
+                exportar_kan15(saida, {**resumo, "surefire_fork_dumps": ["fork.dump"]},
+                               metodos, "a" * 40, "fixture", 1, ["full-suite", "1", "0"])
+            xml.write_text("<testsuite/>", encoding="utf-8")
+            truncado, _, metodos = reconciliar(evidencia)
+            with self.assertRaisesRegex(ValueError, "T0 incompleto"):
+                exportar_kan15(saida, truncado, metodos, "a" * 40, "fixture", 1, ["full-suite", "1", "0"])

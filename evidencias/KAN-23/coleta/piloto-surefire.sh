@@ -20,14 +20,18 @@ maven clean test-compile
 cp -R /coletor/. target/test-classes/
 marcar runner_start
 codigo=0
+escopo=full-suite
 if [ "$#" -gt 0 ]; then
+    escopo=filtered
     set -- "-Dtest=$1"
 fi
 maven -DforkCount=1 -DreuseForks=true \
+    -Dsurefire.skipAfterFailureCount=0 \
     -Djunit.jupiter.execution.parallel.enabled=false \
     -Dkan23.trace=/evidencia/eventos.tsv -Dkan23.anchor=true "$@" surefire:test || codigo=$?
 marcar reports_start
 cp -R target/surefire-reports /evidencia/
 marcar reports_finish
 test -s /evidencia/eventos.tsv
+printf '%s\t%s\t0\n' "$escopo" "$codigo" >/evidencia/surefire-exit.tsv
 exit "$codigo"
