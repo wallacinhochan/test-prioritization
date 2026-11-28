@@ -108,6 +108,8 @@ def eventos_por_caso(rastro):
                 terminal = uid.rsplit("/", 1)[-1]
                 if terminal.startswith(("[dynamic-test:", "[test-template-invocation:")):
                     lacunas["unsupported_leaf_events"] += 1
+                if evento == "finish" and decodificar(r["detail_b64"]) == "FAILED":
+                    lacunas["failed_unmapped_execution_events"] += 1
                 continue
             chave, metodo = descrito
             inicio = inicios.get(uid)
@@ -195,22 +197,42 @@ def reconciliar(pasta):
     log = pasta.parent / "maven.log"
     if log.is_file():
         texto = log.read_text(encoding="utf-8-sig", errors="replace")
-        totais = re.findall(r"Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)", texto)
+        secoes = re.split(r"(?m)^\[INFO\] Results:[ \t]*$", texto)
+        resultados = secoes[-1]
+        resumo["surefire_final_summary"] = len(secoes) > 1
+        totais = re.findall(r"Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)", resultados)
         if totais:
             resumo["maven_totals"] = dict(zip(("tests", "failures", "errors", "skipped"),
                                              map(int, totais[-1])))
         resumo["maven_log_sha256"] = hashlib.sha256(log.read_bytes()).hexdigest()
+        resumo["surefire_failure_reported"] = bool(re.search(
+            r"(?m)^\[ERROR\] Failed to execute goal [^\n]*maven-surefire-plugin:[^\n]*"
+            r":test \([^\n]*\) on project [^\n]*: There are test failures\.", texto))
+        resumo["surefire_fork_dumps"] = sorted(
+            p.name for p in (pasta / "surefire-reports").glob("*.dump*"))
     return resumo, invocacoes, agregados
 
 
-def exportar_kan15(saida, resumo, metodos, sha, fonte):
+def classificar_t0(resumo, exit_code, marco_surefire):
     totais = resumo.get("maven_totals", {})
     xml = resumo["xml_outcomes"]
     if (resumo["gaps"] or resumo["matched_cases"] != resumo["xml_cases"]
             or resumo["xml_cases"] == 0 or totais.get("tests") != resumo["xml_cases"]
             or totais.get("skipped") != xml.get("skip", 0)
-            or xml.get("fail", 0) != totais["errors"] + totais["failures"]):
+            or xml.get("fail", 0) != totais.get("errors", 0) + totais.get("failures", 0)):
         raise ValueError("T0 incompleto ou totais Maven/XML/rastro divergentes")
+    if exit_code == 0 and not xml.get("fail", 0):
+        return "complete_pass"
+    if (exit_code == 1 and marco_surefire == ["full-suite", "1", "0"]
+            and xml.get("fail", 0) and resumo.get("surefire_failure_reported")
+            and resumo.get("surefire_final_summary") and resumo.get("matched_outcomes") == xml
+            and resumo.get("surefire_fork_dumps") == []):
+        return "complete_natural_failure"
+    raise ValueError("Código de saída incompatível com uma suíte T0 completa")
+
+
+def exportar_kan15(saida, resumo, metodos, sha, fonte, exit_code=0, marco_surefire=None):
+    classificacao = classificar_t0(resumo, exit_code, marco_surefire)
     if not re.fullmatch("[0-9a-f]{40}", sha):
         raise ValueError("SHA da tentativa inválido")
     with (saida / "t0_results.csv").open("x", encoding="utf-8", newline="") as arquivo:
@@ -224,6 +246,7 @@ def exportar_kan15(saida, resumo, metodos, sha, fonte):
         escritor = csv.writer(arquivo)
         escritor.writerow(("commit_sha", "scenario", "run_status", "suite_duration_ms", "source_ref"))
         escritor.writerow((sha, "T0", "complete", resumo["clock"]["wall_ms"], fonte))
+    return classificacao
 
 
 if __name__ == "__main__":
@@ -238,9 +261,12 @@ if __name__ == "__main__":
         (args.saida / f"{nome}.json").write_text(json.dumps(dados, indent=2) + "\n", encoding="utf-8")
     if args.kan15_source_ref:
         tentativa = json.loads((args.evidencia.parent / "tentativa.json").read_text(encoding="utf-8-sig"))
-        if tentativa["exit_code"] != 0:
-            raise ValueError("a exportação desta coleta exige código zero no executor")
-        exportar_kan15(args.saida, resumo, metodos, tentativa["sha"], args.kan15_source_ref)
+        marcador = args.evidencia / "surefire-exit.tsv"
+        marco = marcador.read_text(encoding="utf-8").strip().split("\t") if marcador.is_file() else None
+        resumo["execution_classification"] = exportar_kan15(
+            args.saida, resumo, metodos, tentativa["sha"], args.kan15_source_ref,
+            tentativa["exit_code"], marco)
+        (args.saida / "resumo.json").write_text(json.dumps(resumo, indent=2) + "\n", encoding="utf-8")
         (args.saida / "contrato.json").write_text(
             '{"contract_version":"0.1.0","data_kind":"instrumented_technical_t0"}\n',
             encoding="utf-8")

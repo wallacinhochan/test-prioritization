@@ -1,5 +1,7 @@
 # KAN-29 — Consolidação T0–T3 na janela consecutiva 57–63 (e validação técnica 49–50)
 
+A [campanha até o lote 10](campanha-lote-10.md) amplia a cobertura e documenta os cortes técnicos e históricos, a opção RF ponderada e a fila T0 1–45.
+
 Consolidação reproduzível dos dados brutos e métricas de `T0`, `T1`, `T2` (KNN) e `T3` (Random Forest) no contrato [KAN-15 versão 0.1.0](../KAN-15/README.md), aplicando a regra de orçamento [KAN-24](../KAN-24/README.md), o simulador [KAN-23](../KAN-23/README.md) com **Modelo B de `startup`** (`plan_origin_mid_ms = prepare_ms + runner_init`, definido na [KAN-28](https://cin-team-test-prioritization.atlassian.net/browse/KAN-28)) e o pacote oficial de métricas [`scripts/metricas.py`](../../scripts/metricas.py). [Cartão KAN-29](https://cin-team-test-prioritization.atlassian.net/browse/KAN-29) · [Consolidado ampliado `58–63`](consolidado-58-63.json) · [Consolidado anterior `58–60` (preservado)](consolidado-58-60.json)
 
 ## 1. Cobertura acumulada nos 100 commits do recorte KAN-10
