@@ -84,7 +84,7 @@ def descritor(uid, fonte, ignorado=False):
     if dinamico and "/[test-factory:" in uid and "/[dynamic-container:" not in uid:
         nome = f"{nome}({tipos})[{dinamico[1]}]"
     elif invocacao or (ignorado and terminal.startswith("[test-template:")):
-        simples = ", ".join(t.rsplit(".", 1)[-1] for t in parametros)
+        simples = ", ".join(t.rsplit(".", 1)[-1].rsplit("$", 1)[-1] for t in parametros)
         nome = f"{nome}({simples})" + (f"[{invocacao[1]}]" if invocacao else "")
     elif not terminal.startswith("[method:"):
         return None

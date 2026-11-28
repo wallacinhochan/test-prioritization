@@ -39,6 +39,12 @@ class ColetaTest(unittest.TestCase):
         multi = uid + "/[test-template:x(java.lang.String, int)]/[test-template-invocation:#2]"
         self.assertEqual(descritor(multi, "p.Base#x(java.lang.String, int)"),
                          (("p.T$N", "x(String, int)[2]"), "p.T$N#x(java.lang.String,int)"))
+        aninhado = uid + "/[test-template:x(java.util.Map$Entry)]"
+        self.assertEqual(descritor(aninhado, "p.Base#x(java.util.Map$Entry)", ignorado=True),
+                         (("p.T$N", "x(Entry)"), "p.T$N#x(java.util.Map$Entry)"))
+        self.assertEqual(descritor(aninhado + "/[test-template-invocation:#1]",
+                                   "p.Base#x(java.util.Map$Entry)"),
+                         (("p.T$N", "x(Entry)[1]"), "p.T$N#x(java.util.Map$Entry)"))
 
     def test_exportacao_exige_cobertura_completa(self):
         with TemporaryDirectory() as temp:
