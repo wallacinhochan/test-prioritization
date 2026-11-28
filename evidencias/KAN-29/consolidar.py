@@ -24,11 +24,19 @@ import replay as kan22_replay
 import simular as kan23_simular
 from test_prioritization.metrics.cli import avaliar as avaliar_metricas
 
-LOTS = {
+BASE_LOTS = {
     "congelado-expansao-v1": ("ef577158bc012d87784bbfab1b9ccb4ee80cf812", "38156c385b0ee24915b230ffdb4439acb660467f147238492651c23b683456d1"),
     "congelado-expansao-lote-02": ("41a22e394de36512921bad82a4a28d029d8bb55f", "b82944a76add5bfcfa148d00f8af5ed0bf0a0b00a23e72b4fdf70865da9ed702"),
     "congelado-expansao-lote-03": ("ba7f204693007f18db648fdf16e34f52c62397f7", "b886dd2e473b96aa3a35df166affb26a48de3860622bdd8778b3ff975ea8ae67"),
     "congelado-expansao-lote-04": ("767f08b6dc2fe203d925bd9f97883028c3af551d", "0dffd291d16d20966f7cce60c87eea621c6d9cfe94757daf017d1fc346da19b8"),
+}
+LOTS = BASE_LOTS
+EXTRA_LOTS = {
+    "05": (
+        "congelado-expansao-lote-05",
+        "9b309af2cd45780637db33f46e4859a2c7da7f16",
+        "0dc5c26025f4a07fe593779f8a0cfffc109b8b3f35941be241c4009166bdf451",
+    ),
 }
 FREEZE_50 = "a06d381c7a9e0fc896e7c5ae84d94a452eedc56a"
 AUX_EVAL_50 = "d2c0e7ad276dd567d8e063306ebbf23662d51866"
@@ -71,15 +79,32 @@ def round_ms(value) -> str:
     return str(round(float(value)))
 
 
-def prepare_t1_t2_t3(work_dir: Path):
+def select_lots(ate_lote: str = "04"):
+    lots = dict(BASE_LOTS)
+    if ate_lote == "04":
+        return lots
+    if ate_lote == "05":
+        lot_name, commit, manifest_sha = EXTRA_LOTS["05"]
+        lots[lot_name] = (commit, manifest_sha)
+        return lots
+    raise ValueError(f"Lote final nao suportado: {ate_lote}")
+
+
+def prepare_t1_t2_t3(work_dir: Path, ate_lote: str = "04"):
     work_dir.mkdir(parents=True, exist_ok=True)
     tables = defaultdict(list)
     commits_raw = None
     commits = {}
     lot_sources = {}
+    lot_by_pos = {}
     seen_pos = set()
+    consolidado_doc = (
+        "evidencias/KAN-29/consolidado-58-60.json"
+        if ate_lote == "04"
+        else "evidencias/KAN-29/consolidado-58-63.json"
+    )
 
-    for lot, (commit, expected_manifest_sha) in LOTS.items():
+    for lot, (commit, expected_manifest_sha) in select_lots(ate_lote).items():
         bundle = f"evidencias/KAN-18/{lot}"
         raw_manifest = git_show(commit, f"{bundle}/manifesto.json", expected_manifest_sha)
         manifest = json.loads(raw_manifest)
@@ -94,6 +119,9 @@ def prepare_t1_t2_t3(work_dir: Path):
         if seen_pos & pos_in_lot:
             raise ValueError(f"Sobreposicao de posicoes no lote {lot}")
         seen_pos |= pos_in_lot
+        for p in pos_in_lot:
+            if p != HOLDOUT:
+                lot_by_pos[p] = (lot, commit)
         lot_sources[lot] = {
             "commit": commit,
             "manifest_sha256": digest(raw_manifest),
@@ -142,13 +170,13 @@ def prepare_t1_t2_t3(work_dir: Path):
 
     paths = {k: inp / f"{k}.csv" for k in ("commits", "train", "availability", "features", "selection", "t1", "overhead")}
     c_map, labeled, avail, feats, costs, _ = kan22_replay.load_inputs(paths, FEATURE_FIELDS)
-    hist = kan22_replay.replay(c_map, [], {}, feats, costs, "evidencias/KAN-29/consolidado-58-60.json",
+    hist = kan22_replay.replay(c_map, [], {}, feats, costs, consolidado_doc,
                                feature_fields=FEATURE_FIELDS)
     if hist[0] or hist[1] or hist[4]:
         raise RuntimeError("Replay historico sem disponibilidade deve permanecer vazio")
 
     t23_ranks, t23_ov, windows, cov, _ = kan22_replay.replay(
-        c_map, labeled, avail, feats, costs, "evidencias/KAN-29/consolidado-58-60.json",
+        c_map, labeled, avail, feats, costs, consolidado_doc,
         feature_fields=FEATURE_FIELDS,
     )
 
@@ -166,12 +194,12 @@ def prepare_t1_t2_t3(work_dir: Path):
     for r in tables["overhead"]:
         all_ov.append((r["commit_sha"], r["scenario"], r["phase"], r["measurement_status"],
                        round_ms(r["duration_ms"]), r["source_ref"]))
-    # T2/T3 overhead from KAN-22 replay (58, 59, 60, 64, 75, 100)
+    # T2/T3 overhead from KAN-22 replay
     for row in t23_ov:
         sha, sc, phase, status, dur, ref = row
         if phase == "features":
             all_ov.append((sha, sc, phase, "measured", round_ms(feature_ns[sha] / 1_000_000),
-                           "evidencias/KAN-29/consolidado-58-60.json#features"))
+                           f"{consolidado_doc}#features"))
         else:
             all_ov.append((sha, sc, phase, status, round_ms(dur), ref))
     # T2/T3 overhead for position 50 (frozen experimental)
@@ -193,6 +221,8 @@ def prepare_t1_t2_t3(work_dir: Path):
         "commits_raw": commits_raw,
         "commits": commits,
         "lot_sources": lot_sources,
+        "lot_by_pos": lot_by_pos,
+        "consolidado_doc": consolidado_doc,
         "seen_t1_positions": sorted(seen_pos),
         "selection_rows": [tuple(r[f] for f in kan22_replay.SELECTION_FIELDS) for r in tables["selection"]],
         "ranking_rows": all_ranks,
@@ -232,7 +262,7 @@ def verify_durable_manifest(folder: Path | None):
     }
 
 
-def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None):
+def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dirs=None):
     entries = {}
     win_durable = verify_durable_manifest(t0_window_dir)
     ref_durable = verify_durable_manifest(t0_49_50_dir)
@@ -251,6 +281,36 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None):
             "resumo": resumo,
             "origin": "kan29_coleta_57_60",
         }
+    durable_meta = {}
+    if win_durable is not None:
+        durable_meta["t0_window_57_60"] = win_durable
+    if ref_durable is not None:
+        durable_meta["t0_49_50"] = ref_durable
+    for extra_dir in extra_t0_dirs or []:
+        extra_durable = verify_durable_manifest(extra_dir)
+        extra_manifest = json.loads((extra_dir / "coleta_t0_manifesto.json").read_text(encoding="utf-8"))
+        if extra_manifest["image_base_label"] != win_manifest["image_base_label"]:
+            raise ValueError(
+                f"image_base_label divergente em {extra_dir}: {extra_manifest['image_base_label']}"
+            )
+        for att in extra_manifest["attempts"]:
+            pos = att["position"]
+            if pos in entries:
+                raise ValueError(f"Posicao T0 duplicada nas entradas: {pos}")
+            deriv = extra_dir / att["label"] / "derivados"
+            resumo = json.loads((deriv / "resumo.json").read_text(encoding="utf-8"))
+            entries[pos] = {
+                "position": pos,
+                "sha": att["sha"],
+                "attempt_id": f"kan29-{att['label']}",
+                "finish": att["finish"],
+                "image": att["image"],
+                "derivados": deriv,
+                "resumo": resumo,
+                "origin": f"kan29_{extra_dir.name}",
+            }
+        if extra_durable is not None:
+            durable_meta[extra_dir.name] = extra_durable
     if t0_49_50_dir:
         if (t0_49_50_dir / "execucao_manifesto.json").is_file():
             m28 = json.loads((t0_49_50_dir / "execucao_manifesto.json").read_text(encoding="utf-8"))
@@ -289,18 +349,21 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None):
                 f"Manifesto nao encontrado em --t0-49-50-dir ({t0_49_50_dir}): "
                 "esperado execucao_manifesto.json (KAN-28) ou coleta_t0_manifesto.json (KAN-29)"
             )
-    durable_meta = {}
-    if win_durable is not None:
-        durable_meta["t0_window_57_60"] = win_durable
-    if ref_durable is not None:
-        durable_meta["t0_49_50"] = ref_durable
     return entries, win_manifest, durable_meta
 
 
-def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = None):
+def consolidate(
+    t0_window_dir: Path,
+    out_dir: Path,
+    t0_49_50_dir: Path | None = None,
+    extra_t0_dirs=None,
+    ate_lote: str = "04",
+):
     out_dir.mkdir(parents=True, exist_ok=True)
-    t123 = prepare_t1_t2_t3(out_dir / "intermediarios")
-    t0_entries, win_manifest, durable_meta = load_t0_entries(t0_window_dir, t0_49_50_dir)
+    t123 = prepare_t1_t2_t3(out_dir / "intermediarios", ate_lote=ate_lote)
+    t0_entries, win_manifest, durable_meta = load_t0_entries(
+        t0_window_dir, t0_49_50_dir, extra_t0_dirs=extra_t0_dirs
+    )
 
     images = {e["image"] for e in t0_entries.values()}
     if len(images) != 1:
@@ -351,10 +414,10 @@ def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = 
             "configuration": config_id,
         }
 
-    # Evaluate main consecutive targets (58, 59, 60) and technical validation target (50 if present)
-    eval_positions = [p for p in (58, 59, 60) if p in t0_entries]
-    if 50 in t0_entries and 49 in t0_entries:
-        eval_positions = [50] + eval_positions
+    # Evaluate main consecutive targets (e.g. 58..60 or 58..63) and technical validation target (50 if present)
+    t1_non_holdout = {p for p in t123["seen_t1_positions"] if p != HOLDOUT}
+    main_eval = [p for p in sorted(t0_entries) if p != 50 and p in t1_non_holdout and (p - 1) in t0_entries]
+    eval_positions = ([50] if (50 in t0_entries and 49 in t0_entries) else []) + main_eval
 
     targets = {}
     for pos in eval_positions:
@@ -364,15 +427,12 @@ def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = 
         # Model B startup (prepare + runner init until JUnit plan start) from measured T0 on same commit/image
         startup_b_ms = round((clk["plan_origin_lower_ns"] + clk["plan_origin_upper_ns"]) / 2_000_000)
         cutoff = (datetime.fromisoformat(prev["finish"]) + timedelta(seconds=1)).isoformat()
-        sel_ref = (
-            f"evidencias/KAN-18/congelado-expansao-v1/manifesto.json@{LOTS['congelado-expansao-v1'][0]}#posicao-050"
-            if pos == 50
-            else f"evidencias/KAN-18/congelado-expansao-lote-04/manifesto.json@{LOTS['congelado-expansao-lote-04'][0]}#posicao-{pos:03d}"
-        )
+        lot_name, lot_commit = t123["lot_by_pos"][pos]
+        sel_ref = f"evidencias/KAN-18/{lot_name}/manifesto.json@{lot_commit}#posicao-{pos:03d}"
         rank_refs = {
             "T1": sel_ref,
-            "T2": f"{FROZEN_50_DIR}/rankings.csv@{FREEZE_50}#T2" if pos == 50 else "evidencias/KAN-29/consolidado-58-60.json#janela-50-T2",
-            "T3": f"{FROZEN_50_DIR}/rankings.csv@{FREEZE_50}#T3" if pos == 50 else "evidencias/KAN-29/consolidado-58-60.json#janela-50-T3",
+            "T2": f"{FROZEN_50_DIR}/rankings.csv@{FREEZE_50}#T2" if pos == 50 else f"{t123['consolidado_doc']}#janela-50-T2",
+            "T3": f"{FROZEN_50_DIR}/rankings.csv@{FREEZE_50}#T3" if pos == 50 else f"{t123['consolidado_doc']}#janela-50-T3",
         }
         targets[e["sha"]] = {
             "cutoff": cutoff,
@@ -496,12 +556,12 @@ def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = 
             "counts": dict(cov_counts),
             "t1_frozen_positions": sorted(t1_set),
             "t0_instrumented_positions": sorted(t0_set),
-            "evaluated_main_consecutive_positions": [p for p in (58, 59, 60) if p in eval_set],
+            "evaluated_main_consecutive_positions": main_eval,
             "evaluated_technical_validation_positions": [50] if 50 in eval_set else [],
             "missing_t1_count": 100 - len(t1_set),
             "missing_t0_count": 100 - len(t0_set),
         },
-        "main_consecutive_results": [summarize_position(p) for p in (58, 59, 60) if p in eval_set],
+        "main_consecutive_results": [summarize_position(p) for p in main_eval],
         "technical_validation_results": [summarize_position(50)] if 50 in eval_set else [],
         "auxiliary_synthetic_evidence_separate": {
             "source": f"{AUX_EVAL_50}:evidencias/KAN-19/avaliacao-expansao50.json",
@@ -522,11 +582,19 @@ def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("t0_window_dir", type=Path, help="Diretorio gerado por coletar_t0_janela.py")
+    parser.add_argument("--extra-t0-dir", type=Path, action="append", default=[], help="Diretorio adicional com coleta T0 consecutiva")
     parser.add_argument("--t0-49-50-dir", type=Path, default=None, help="Opcional: rodada-v1 da KAN-28 com T0 49 e 50")
+    parser.add_argument("--ate-lote", choices=("04", "05"), default="04", help="Ultimo lote congelado T1 a incluir")
     parser.add_argument("--work-dir", type=Path, required=True, help="Diretorio local de saida do pacote KAN-15")
     parser.add_argument("--saida", type=Path, required=True, help="JSON consolidado versionavel")
     args = parser.parse_args()
-    result = consolidate(args.t0_window_dir, args.work_dir, args.t0_49_50_dir)
+    result = consolidate(
+        args.t0_window_dir,
+        args.work_dir,
+        args.t0_49_50_dir,
+        extra_t0_dirs=args.extra_t0_dir,
+        ate_lote=args.ate_lote,
+    )
     args.saida.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {args.saida}")
 

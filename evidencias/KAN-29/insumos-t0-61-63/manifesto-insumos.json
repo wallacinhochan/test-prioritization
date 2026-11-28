@@ -1,0 +1,29 @@
+{
+  "ticket": "KAN-29",
+  "kind": "durable_t0_window_inputs",
+  "source_dir_name": "t0-61-63",
+  "arquivos_duraveis_sha256": {
+    "coleta_t0_manifesto.json": "513635fd90321f5e446ee43f0df71fd791133c4d43ccf738117272274ca9083c",
+    "pos-061/derivados/resumo.json": "8df7e8f83973514e861efd8fab5ccb37b13f04b2616d9f8573594998738e073b",
+    "pos-061/derivados/t0_results.csv.gz": "c11aceaa93758c61679053a4212ad617e893fe182241b261175feac447ce1ce8",
+    "pos-061/derivados/t0_runs.csv": "465dfdfb7bc431ae1365bc63cce1aef8b98b252ddd20495b7bbefcde4cdb40e7",
+    "pos-062/derivados/resumo.json": "b17e4f83a6d593ccef6c2a04a5be95e3fc18dac85aab71c5891e67b31a50dec3",
+    "pos-062/derivados/t0_results.csv.gz": "7369cb8dadc7763d35683e58b9fbf8832c6cf8bfbe9eff5ebe9621fc4d2392df",
+    "pos-062/derivados/t0_runs.csv": "dcf0acfa238aa8ea93513214e094f217da0e1c87e61a9ae7d1c49da90cf24d15",
+    "pos-063/derivados/resumo.json": "51de4360dbbf0ddc367561f8d52784823908b9d88cc66980c1c09bebf28874d3",
+    "pos-063/derivados/t0_results.csv.gz": "89ab7d001461966abf5a1e5c4943fdaf8b9bd2d740e9dbed994680ace5e0813a",
+    "pos-063/derivados/t0_runs.csv": "9d228e40431d8a538d4f855582a49ffcad3be7b5d591053482275ec34b315476"
+  },
+  "arquivos_brutos_origem_sha256": {
+    "coleta_t0_manifesto.json": "513635fd90321f5e446ee43f0df71fd791133c4d43ccf738117272274ca9083c",
+    "pos-061/derivados/resumo.json": "8df7e8f83973514e861efd8fab5ccb37b13f04b2616d9f8573594998738e073b",
+    "pos-061/derivados/t0_runs.csv": "465dfdfb7bc431ae1365bc63cce1aef8b98b252ddd20495b7bbefcde4cdb40e7",
+    "pos-061/derivados/t0_results.csv": "dfae7119c4c6cfb3db72e7421d84f6b1f9277b42aa6af9c5f02f620b2576e061",
+    "pos-062/derivados/resumo.json": "b17e4f83a6d593ccef6c2a04a5be95e3fc18dac85aab71c5891e67b31a50dec3",
+    "pos-062/derivados/t0_runs.csv": "dcf0acfa238aa8ea93513214e094f217da0e1c87e61a9ae7d1c49da90cf24d15",
+    "pos-062/derivados/t0_results.csv": "a581286434f431c6f395bbc4c7692ad1fa30d7f59f82b71061419e2697b2ed73",
+    "pos-063/derivados/resumo.json": "51de4360dbbf0ddc367561f8d52784823908b9d88cc66980c1c09bebf28874d3",
+    "pos-063/derivados/t0_runs.csv": "9d228e40431d8a538d4f855582a49ffcad3be7b5d591053482275ec34b315476",
+    "pos-063/derivados/t0_results.csv": "5418123aad5fe884cd3c2ac9af58ab9f1ba29c17b1ecc7883716169e72c1a716"
+  }
+}
