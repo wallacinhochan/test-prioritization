@@ -1,0 +1,7 @@
+"commit_sha","scenario","phase","measurement_status","duration_ms","source_ref"
+"31ec8380e0f172593b32c3716466fe4276618492","T1","selection","measured","357101","evidencias/KAN-18/congelado-expansao-lote-12/manifesto.json#posicao-005"
+"4916a1f9bd60a59214d7757bf0d482fcc72c8e4d","T1","selection","measured","88951","evidencias/KAN-18/congelado-expansao-lote-12/manifesto.json#posicao-006"
+"fcff6555682bcf7a4ddf0722eb7379bd257d167e","T1","selection","measured","49544","evidencias/KAN-18/congelado-expansao-lote-12/manifesto.json#posicao-007"
+"3205d8662857fca49ec46fb2dc7ebf0e6a3371c3","T1","selection","measured","40533","evidencias/KAN-18/congelado-expansao-lote-12/manifesto.json#posicao-008"
+"c5b5045d49f57ce99143c7df70cc3d8eaeb940c0","T1","selection","measured","43795","evidencias/KAN-18/congelado-expansao-lote-12/manifesto.json#posicao-009"
+"756436b7b18febab0c5035257b211b52c009819c","T1","selection","measured","46601","evidencias/KAN-18/congelado-expansao-lote-12/manifesto.json#posicao-010"

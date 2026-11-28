@@ -118,11 +118,21 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None, cu
             prev_seal = (run / "inicializacao.hashes" if pos == targets[0] else run / str(pos - 1) / "continuo.hashes")
             if continuity == "incremental":
                 assert common.hash_file(prev_seal) == common.hash_file(folder / "estado-pai.hashes")
+            elif continuity == "reconstruido" or (custom and continuity == "reancorado_primeiro_pai"):
+                assert measured[f"reconstrucao_{pos}"][1] == 0
             else:
-                assert continuity == "reconstruido" and measured[f"reconstrucao_{pos}"][1] == 0
-            assert "DIRTS included: []" in common.lines(folder / "isolado/controle.log")
-            assert measured[f"validacao_isolada_{pos}"][1] == 0
-            assert pure_roots == set(common.lines(folder / "isolado/dirts-roots.txt"))
+                raise AssertionError(f"Continuidade desconhecida na posição {pos}: {continuity}")
+            for filename in ("estado-pai.hashes", "continuo.hashes"):
+                seal_names = {line.split("  ", 1)[1] for line in common.lines(folder / filename)}
+                assert all(any(name.startswith(f".dirts/{prefix}_") for name in seal_names)
+                           for prefix in ("graph", "checksums", "cuMapping")), (pos, filename)
+            if control_method == ["equivalente"]:
+                assert "DIRTS included: []" in common.lines(folder / "isolado/controle.log")
+                assert measured[f"validacao_isolada_{pos}"][1] == 0
+                assert pure_roots == set(common.lines(folder / "isolado/dirts-roots.txt"))
+            elif continuity == "reancorado_primeiro_pai":
+                assert measured[f"controle_sem_diff_{pos}"][1] == 0
+                assert "DIRTS included: []" in common.lines(folder / "controle-pai.log")
             pure = {test for test, root in candidates.items() if root in pure_roots}
 
         included = {test for test, root in candidates.items() if root in expected_roots}
