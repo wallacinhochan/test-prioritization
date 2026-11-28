@@ -111,7 +111,10 @@ class ConsolidarKan29Test(unittest.TestCase):
         if has_49_50:
             self.assertEqual(regen["durable_inputs"]["t0_49_50"], published["durable_inputs"]["t0_49_50"])
             self.assertEqual(regen["coverage_100_commits"], published["coverage_100_commits"])
-            self.assertEqual(regen["cobertura_rq2"], published["cobertura_rq2"])
+            # Compare the exact JSON representation: JSON object keys are strings,
+            # while the in-memory metric result uses integer budget keys.
+            regenerated_rq2 = json.loads(json.dumps(regen["cobertura_rq2"], sort_keys=True))
+            self.assertEqual(regenerated_rq2, published["cobertura_rq2"])
             self.assertEqual(
                 deterministic_projection(regen["technical_validation_results"]),
                 deterministic_projection(published["technical_validation_results"]),
