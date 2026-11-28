@@ -249,12 +249,7 @@ def exportar_kan15(saida, resumo, metodos, sha, fonte, exit_code=0, marco_surefi
     return classificacao
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("evidencia", type=Path)
-    parser.add_argument("saida", type=Path)
-    parser.add_argument("--kan15-source-ref")
-    args = parser.parse_args()
+def exportar_tentativa(args):
     resumo, invocacoes, metodos = reconciliar(args.evidencia)
     args.saida.mkdir()
     for nome, dados in (("resumo", resumo), ("invocacoes", invocacoes), ("metodos", metodos)):
@@ -270,3 +265,18 @@ if __name__ == "__main__":
         (args.saida / "contrato.json").write_text(
             '{"contract_version":"0.1.0","data_kind":"instrumented_technical_t0"}\n',
             encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidencia", type=Path)
+    parser.add_argument("saida", type=Path)
+    parser.add_argument("--kan15-source-ref")
+    parser.add_argument("--revision-error-exit", action="store_true")
+    args = parser.parse_args()
+    try:
+        exportar_tentativa(args)
+    except (ValueError, ET.ParseError) as error:
+        if not args.revision_error_exit:
+            raise
+        parser.exit(20, f"Coleta incompleta: {error}\n")

@@ -23,9 +23,7 @@ def write_gz_deterministic(dest: Path, data: bytes) -> None:
 
 
 def package_t0_window(t0_dir: Path, out_dir: Path) -> Path:
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=False)
 
     raw_hashes = {}
 
@@ -38,8 +36,20 @@ def package_t0_window(t0_dir: Path, out_dir: Path) -> Path:
     shutil.copy2(manifest_src, out_dir / "coleta_t0_manifesto.json")
     win_manifest = json.loads(manifest_src.read_text(encoding="utf-8"))
 
+    for incident in win_manifest.get("incidents", []):
+        if ("detail" in incident or incident.get("source_ref") !=
+                f"evidencias/KAN-29/local/{t0_dir.name}/{incident['label']}/"):
+            raise ValueError("Incidente sem referência relativa ou com conteúdo bruto")
+        label = incident["label"]
+        for name, expected in incident.get("artifact_sha256", {}).items():
+            if sha256_file(record_raw(f"{label}/{name}")) != expected:
+                raise ValueError(f"Hash de incidente divergente: {label}/{name}")
+
     for att in win_manifest["attempts"]:
         label = att["label"]
+        for name, expected in att.get("derived_sha256", {}).items():
+            if sha256_file(record_raw(f"{label}/derivados/{name}")) != expected:
+                raise ValueError(f"Hash de derivado divergente: {label}/{name}")
         (out_dir / label / "derivados").mkdir(parents=True, exist_ok=True)
         shutil.copy2(record_raw(f"{label}/derivados/resumo.json"), out_dir / label / "derivados" / "resumo.json")
         shutil.copy2(record_raw(f"{label}/derivados/t0_runs.csv"), out_dir / label / "derivados" / "t0_runs.csv")
