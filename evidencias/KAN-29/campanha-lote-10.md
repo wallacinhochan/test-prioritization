@@ -1,0 +1,33 @@
+# KAN-29 e KAN-24 — Campanha até o lote 10
+
+O recorte primário tem 49 posições de 51 a 100, excluindo 96. As posições 46–50 formam o bloco de validação e podem fornecer referências anteriores ao recorte primário. A posição 96 permanece reservada para esta rodada e fica fora da seleção, do ajuste, do oráculo e dos resultados. A avaliação histórica de mutantes da posição 96 ocorreu em rodada separada, após seu congelamento. [Registro histórico](../MUTACAO/t1/README.md)
+
+## Reprodução
+
+As chamadas anteriores com diretório posicional e `--ate-lote 04` ou `05` preservam a reprodução dos recortes versionados. Na campanha ampliada, omita o diretório posicional para carregar os sete pacotes KAN-29 e o pacote T0 49–50 da KAN-28. O corte técnico explícito registra o instante da análise.
+
+```powershell
+$out = 'evidencias/KAN-29/local/campanha-10-rf-ponderada'
+python -B evidencias/KAN-29/consolidar.py --ate-lote 10 --corte-tecnico 2026-11-28T22:43:43Z --rf-strategy ponderacao --work-dir $out --saida "$out/consolidado.json"
+python -B -m unittest discover -s evidencias/KAN-29 -v
+python -B -m unittest discover -s evidencias/KAN-23/coleta -v
+python -B evidencias/KAN-29/fila_t0_1_45.py
+```
+
+O T3 ponderado é uma escolha explícita e usa KAN-22. Quando o produtor só consegue ajustar KNN, T3 fica indisponível com a lacuna registrada em `ranking_gaps`. A revisão 50 mantém seu ranking congelado baseline no bloco de validação. O Modelo B estima o preparo comum a partir da origem medida do plano T0. Os custos medidos de seleção, features e inferência entram no orçamento. O JSON preserva `null` para cortes indisponíveis e métricas sem denominador. Um prefixo válido com zero métodos tem contagem zero e lista vazia no replay. Os replays completos e os manifestos técnico e histórico são gravados no diretório de trabalho.
+
+## Referências e cortes
+
+O candidato escolhido é o T0 de maior posição estritamente anterior com execução completa, conciliação sem lacunas, parede positiva, configuração comparável e disponibilidade comprovada antes do corte. A configuração inclui ID e base da imagem, plataforma, cache, executor e intervalo de parede. O término do Maven, sozinho, não comprova disponibilidade. Quando a referência mais próxima falha em um desses critérios, o simulador procura uma anterior que os satisfaça.
+
+O bloco histórico exige um JSON fornecido por `--cortes-historicos`. Em `cutoffs`, cada chave é a posição do alvo e seu valor contém `cutoff` e `source_ref`. Em `t0_publications`, cada chave é a posição da tentativa T0 e seu valor contém `available_at` e `source_ref`. Use datas ISO 8601 com fuso e referências auditáveis. A disponibilidade local usada no corte técnico não preenche esses campos. Quando houver prova de corte e publicação histórica, calcula-se o T0 retrospectivo sob aquele orçamento. T1–T3 continuam dependentes de decisões e custos observáveis no corte histórico.
+
+## Fila T0 1–45
+
+A fila sem argumentos exibe o plano e preserva a janela Docker de T1. Depois de a coordenação liberar a janela, acrescente `--executar --junit-dir <diretório-org/junit/platform>`. Cada chamada executa um lote, verifica os hashes dos derivados anteriores e retoma pelas posições pendentes. As tentativas interrompidas ficam preservadas. O coletor salva um checkpoint depois de cada revisão reconciliada. Valide e empacote o lote antes de iniciar o seguinte.
+
+A fila conserva o código não zero do Surefire quando a suíte integral, sem interrupção na primeira falha, tem falhas naturais confirmadas no resumo final Maven, nos XMLs e no rastro. O exportador exige ausência de lacunas e de dumps de fork e identifica a classificação em `resumo.json`. Relatório truncado, tentativa filtrada ou falha de build e infraestrutura não libera a posição. As fixtures reproduzem uma falha natural completa e a perda de cobertura do XML.
+
+## Evidência desta rodada
+
+Os 54 T0 do recorte e da validação foram carregados dos oito pacotes integrados. Em cada percentual, 46 de 49 posições primárias e uma de cinco posições de validação têm prefixo disponível nos quatro cenários. As posições primárias 64, 75 e 100 carecem de custo medido de seleção. Os T0 49 e 50 da KAN-28 entram como oráculo atual, mas o manifesto registra somente seu encerramento, por isso não são candidatos a referência nesse corte. Não foram fornecidos cortes históricos comprovados para a rodada. [Cobertura, lacunas e hashes da execução](resultado-campanha-lote-10.json)

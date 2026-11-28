@@ -1,0 +1,101 @@
+from datetime import datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import consolidar
+from simular import referencia
+
+
+class CampaignTest(unittest.TestCase):
+    def test_select_lots_and_exclude_current_holdout(self):
+        self.assertEqual([len(consolidar.select_lots(n)) for n in ("04", "05", "10")],
+                         [4, 5, 10])
+        self.assertEqual(len(consolidar.PRIMARY), 49)
+        self.assertNotIn(96, consolidar.PRIMARY)
+        self.assertEqual(consolidar.VALIDATION, (46, 47, 48, 49, 50))
+
+    def test_reference_skips_later_unavailable_and_incomparable_attempts(self):
+        cutoff = "2026-11-28T20:00:00-03:00"
+        commits = {(str(p),): {"commit_order": p} for p in range(1, 6)}
+        run = {"run_status": "complete", "suite_duration_ms": "345", "source_ref": "raw"}
+        runs = {(str(p),): run for p in range(1, 6)}
+        older = {"attempt": "run", "configuration": {"image": "a"},
+                 "available_at": "2026-11-28T22:00:00Z"}
+        refs = {"1": older, "2": {**older, "configuration": {"image": "b"}},
+                "3": {**older, "available_at": "2026-11-28T23:30:00Z"},
+                "4": {**older, "available_at": cutoff}, "5": older}
+        selected = referencia(commits, runs, refs, "5",
+                             {"cutoff": cutoff, "configuration": {"image": "a"}})
+        self.assertEqual(selected["commit_order"], 1)
+
+    def test_finished_attempt_requires_availability_and_reconciliation(self):
+        start = "2026-11-28T18:00:00Z"
+        entry = {"position": 50, "image": "a", "image_base_label": "base",
+                 "configuration": {"wall_interval": "executor"}, "finish": start,
+                 "attempt_id": "t0-50", "exit_code": 0,
+                 "resumo": {"gaps": {}, "xml_cases": 1, "matched_cases": 1}}
+        run = {"run_status": "complete", "suite_duration_ms": "345"}
+        self.assertIsNone(consolidar.campaign_reference(entry, run))
+        entry["available_at"] = start
+        self.assertEqual(consolidar.campaign_reference(entry, run)["available_at"], start)
+        self.assertIsNone(consolidar.campaign_reference(entry, {**run, "run_status": "incomplete"}))
+        with self.assertRaisesRegex(ValueError, "anterior"):
+            consolidar.campaign_reference(
+                {**entry, "available_at": "2026-11-28T17:59:00Z"}, run)
+
+    def test_naive_cutoff_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "sem fuso"):
+            consolidar.instant(datetime(2026, 11, 28, 18).isoformat())
+
+    def test_natural_failure_remains_eligible_and_infra_does_not(self):
+        run = {"run_status": "complete"}
+        summary = {"gaps": {}, "xml_cases": 1, "matched_cases": 1,
+                   "xml_outcomes": {"fail": 1}, "execution_classification": "complete_natural_failure",
+                   "surefire_final_summary": True, "surefire_failure_reported": True,
+                   "surefire_fork_dumps": []}
+        self.assertTrue(consolidar.campaign_complete({"exit_code": 1, "resumo": summary}, run))
+        self.assertFalse(consolidar.campaign_complete({"exit_code": 125, "resumo": summary}, run))
+        self.assertFalse(consolidar.campaign_complete(
+            {"exit_code": 1, "resumo": {**summary, "matched_cases": 0}}, run))
+
+    def test_technical_availability_does_not_create_historical_reference(self):
+        data = "2026-11-28T10:00:00Z"
+        corte = "2026-11-28T11:00:00Z"
+        commits = {1: "a" * 40, 2: "b" * 40}
+        t123 = {"commits": commits, "ranking_rows": [], "kan22_coverage": [],
+                "lot_by_pos": {}, "lot_sources": {}, "rf_strategy": "ponderacao",
+                "historical_ranking_rows": 0, "windows": []}
+        run = {"run_status": "complete", "suite_duration_ms": "100"}
+        entries = {p: {"position": p, "attempt_id": str(p), "available_at": data, "finish": data, "exit_code": 0,
+                       "image": "image", "image_base_label": "base", "configuration": {"scope": "T0"},
+                       "resumo": {"gaps": {}, "xml_cases": 1, "matched_cases": 1, "clock": {
+                           "plan_origin_lower_ns": 40_000_000, "plan_origin_upper_ns": 40_000_000}}}
+                   for p in commits}
+        historical = {"cutoffs": {"2": {"cutoff": corte, "source_ref": "registro"}}}
+        with TemporaryDirectory() as temp, patch.multiple(consolidar, PRIMARY=(2,), VALIDATION=(1,)):
+            pack = Path(temp)
+            tables = {
+                "commits": (("commit_sha", "commit_order", "eligibility_status"),
+                            [(sha, p, "eligible") for p, sha in commits.items()]),
+                "t0_runs": (("commit_sha", "scenario", "run_status", "suite_duration_ms", "source_ref"),
+                            [(sha, "T0", "complete", "100", "raw") for sha in commits.values()]),
+                "t0_results": (("commit_sha", "scenario", "test_id", "outcome",
+                                "duration_ms", "execution_order", "source_ref"),
+                               [(sha, "T0", "p.Test#x()", "pass", 1, 1, "raw") for sha in commits.values()]),
+                "selection": (consolidar.kan22_replay.SELECTION_FIELDS, []),
+                "rankings": (consolidar.kan22_replay.RANK_FIELDS, []),
+                "overhead": (consolidar.kan22_replay.OVERHEAD_FIELDS, []),
+            }
+            for name, (fields, rows) in tables.items():
+                consolidar.write_csv(pack / f"{name}.csv", fields, rows)
+            result = consolidar.consolidate_campaign(pack, pack, t123, entries, {1: run, 2: run},
+                                                     {}, corte, historical)
+        technical = result["technical"]["primary"]["revisions"][0]
+        historical = result["historical"]["primary"]["revisions"][0]
+        self.assertEqual(technical["cuts"][0]["completed_methods"], 0)
+        self.assertEqual(technical["cuts"][0]["reference"]["commit_order"], 1)
+        self.assertTrue(all(c["completed_methods"] is None for c in historical["cuts"]))
+        self.assertTrue(all(c["reference"] is None for c in historical["cuts"]))
+        self.assertIsNone(technical["metrics"]["rq2"][0]["proporcao"])

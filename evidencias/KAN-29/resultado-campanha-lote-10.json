@@ -1,0 +1,404 @@
+{
+  "technical_cutoff": "2026-11-28T22:43:43Z",
+  "rf_strategy": "ponderacao",
+  "validation_50_rf_strategy": "frozen_baseline",
+  "t1_lots": 10,
+  "t0_packages": 8,
+  "universe": {
+    "primary": 49,
+    "validation_reference": 5
+  },
+  "technical": {
+    "primary": {
+      "positions_with_t0": 49,
+      "common_positions_by_percent": {
+        "25": [
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          97,
+          98,
+          99
+        ],
+        "50": [
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          97,
+          98,
+          99
+        ],
+        "75": [
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          97,
+          98,
+          99
+        ]
+      },
+      "unavailable_reasons_by_position": {
+        "64": {
+          "T1": "selection_unavailable",
+          "T2": "selection_unavailable",
+          "T3": "selection_unavailable"
+        },
+        "75": {
+          "T1": "selection_unavailable",
+          "T2": "selection_unavailable",
+          "T3": "selection_unavailable"
+        },
+        "100": {
+          "T1": "selection_unavailable",
+          "T2": "selection_unavailable",
+          "T3": "selection_unavailable"
+        }
+      }
+    },
+    "validation_reference": {
+      "positions_with_t0": 5,
+      "common_positions_by_percent": {
+        "25": [
+          50
+        ],
+        "50": [
+          50
+        ],
+        "75": [
+          50
+        ]
+      },
+      "unavailable_reasons_by_position": {
+        "46": {
+          "T0": "historical_reference_unavailable",
+          "T1": "historical_reference_unavailable",
+          "T2": "historical_reference_unavailable",
+          "T3": "historical_reference_unavailable"
+        },
+        "47": {
+          "T2": "startup_unavailable",
+          "T3": "startup_unavailable"
+        },
+        "48": {
+          "T2": "startup_unavailable",
+          "T3": "startup_unavailable"
+        },
+        "49": {
+          "T2": "startup_unavailable",
+          "T3": "startup_unavailable"
+        }
+      }
+    }
+  },
+  "historical": {
+    "primary": {
+      "positions_with_t0": 49,
+      "common_positions_by_percent": {
+        "25": [],
+        "50": [],
+        "75": []
+      },
+      "unavailable_reasons_by_position": {
+        "51": {
+          "all": "historical_cutoff_unproven"
+        },
+        "52": {
+          "all": "historical_cutoff_unproven"
+        },
+        "53": {
+          "all": "historical_cutoff_unproven"
+        },
+        "54": {
+          "all": "historical_cutoff_unproven"
+        },
+        "55": {
+          "all": "historical_cutoff_unproven"
+        },
+        "56": {
+          "all": "historical_cutoff_unproven"
+        },
+        "57": {
+          "all": "historical_cutoff_unproven"
+        },
+        "58": {
+          "all": "historical_cutoff_unproven"
+        },
+        "59": {
+          "all": "historical_cutoff_unproven"
+        },
+        "60": {
+          "all": "historical_cutoff_unproven"
+        },
+        "61": {
+          "all": "historical_cutoff_unproven"
+        },
+        "62": {
+          "all": "historical_cutoff_unproven"
+        },
+        "63": {
+          "all": "historical_cutoff_unproven"
+        },
+        "64": {
+          "all": "historical_cutoff_unproven"
+        },
+        "65": {
+          "all": "historical_cutoff_unproven"
+        },
+        "66": {
+          "all": "historical_cutoff_unproven"
+        },
+        "67": {
+          "all": "historical_cutoff_unproven"
+        },
+        "68": {
+          "all": "historical_cutoff_unproven"
+        },
+        "69": {
+          "all": "historical_cutoff_unproven"
+        },
+        "70": {
+          "all": "historical_cutoff_unproven"
+        },
+        "71": {
+          "all": "historical_cutoff_unproven"
+        },
+        "72": {
+          "all": "historical_cutoff_unproven"
+        },
+        "73": {
+          "all": "historical_cutoff_unproven"
+        },
+        "74": {
+          "all": "historical_cutoff_unproven"
+        },
+        "75": {
+          "all": "historical_cutoff_unproven"
+        },
+        "76": {
+          "all": "historical_cutoff_unproven"
+        },
+        "77": {
+          "all": "historical_cutoff_unproven"
+        },
+        "78": {
+          "all": "historical_cutoff_unproven"
+        },
+        "79": {
+          "all": "historical_cutoff_unproven"
+        },
+        "80": {
+          "all": "historical_cutoff_unproven"
+        },
+        "81": {
+          "all": "historical_cutoff_unproven"
+        },
+        "82": {
+          "all": "historical_cutoff_unproven"
+        },
+        "83": {
+          "all": "historical_cutoff_unproven"
+        },
+        "84": {
+          "all": "historical_cutoff_unproven"
+        },
+        "85": {
+          "all": "historical_cutoff_unproven"
+        },
+        "86": {
+          "all": "historical_cutoff_unproven"
+        },
+        "87": {
+          "all": "historical_cutoff_unproven"
+        },
+        "88": {
+          "all": "historical_cutoff_unproven"
+        },
+        "89": {
+          "all": "historical_cutoff_unproven"
+        },
+        "90": {
+          "all": "historical_cutoff_unproven"
+        },
+        "91": {
+          "all": "historical_cutoff_unproven"
+        },
+        "92": {
+          "all": "historical_cutoff_unproven"
+        },
+        "93": {
+          "all": "historical_cutoff_unproven"
+        },
+        "94": {
+          "all": "historical_cutoff_unproven"
+        },
+        "95": {
+          "all": "historical_cutoff_unproven"
+        },
+        "97": {
+          "all": "historical_cutoff_unproven"
+        },
+        "98": {
+          "all": "historical_cutoff_unproven"
+        },
+        "99": {
+          "all": "historical_cutoff_unproven"
+        },
+        "100": {
+          "all": "historical_cutoff_unproven"
+        }
+      }
+    },
+    "validation_reference": {
+      "positions_with_t0": 5,
+      "common_positions_by_percent": {
+        "25": [],
+        "50": [],
+        "75": []
+      },
+      "unavailable_reasons_by_position": {
+        "46": {
+          "all": "historical_cutoff_unproven"
+        },
+        "47": {
+          "all": "historical_cutoff_unproven"
+        },
+        "48": {
+          "all": "historical_cutoff_unproven"
+        },
+        "49": {
+          "all": "historical_cutoff_unproven"
+        },
+        "50": {
+          "all": "historical_cutoff_unproven"
+        }
+      }
+    }
+  },
+  "run_artifact_sha256": {
+    "consolidado.json": "378ebfdd14bdb006145bb7a6860619aef0d236084122e159c05b90071c405b20",
+    "manifesto_technical.json": "2b7026e0cb9c6e8c787982c491748ae4231e73b6beff7a4cf7e2acce1d3acaf7",
+    "replay_technical.json": "03e8f1962af156b38680469f0ae828f968ea25a84a8aec34e8777d34f9f38108",
+    "manifesto_historical.json": "7d1450788d27ea4e9c14e09f50b61d5cf79a9e3b3d8def44a55e5ba8e4c18d8d",
+    "replay_historical.json": "6af8abb1ae4aa17deea66a6be0c2cbdbc4954967e7742c6b58e848e0e28925e1"
+  }
+}

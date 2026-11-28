@@ -120,9 +120,6 @@ def collect_one(pos: int, sha: str, image_id: str, source_repo: Path, collector:
     }
     (attempt_dir / "tentativa.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"[{label} {sha[:7]}] exit={proc.returncode} wall_host={(finish - start).total_seconds():.2f}s", flush=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"T0 {label} falhou com codigo {proc.returncode}")
-
     derived = attempt_dir / "derivados"
     source_ref = f"evidencias/KAN-29/local/{out_root.name}/{label}/derivados/resumo.json"
     subprocess.run([
@@ -130,6 +127,7 @@ def collect_one(pos: int, sha: str, image_id: str, source_repo: Path, collector:
         str(evidencia), str(derived), "--kan15-source-ref", source_ref,
     ], check=True)
     resumo = json.loads((derived / "resumo.json").read_text(encoding="utf-8"))
+    meta["execution_classification"] = resumo["execution_classification"]
     meta["derived_available_locally_at"] = datetime.now(timezone.utc).isoformat()
     meta["reconciliation_summary"] = {
         "xml_cases": resumo["xml_cases"],
@@ -189,7 +187,9 @@ def main():
         manifest["attempts"].append(
             collect_one(pos, by_pos[pos], image_id, args.fonte, collector, out_root)
         )
-    (out_root / "coleta_t0_manifesto.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        checkpoint = out_root / "coleta_t0_manifesto.tmp"
+        checkpoint.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        checkpoint.replace(out_root / "coleta_t0_manifesto.json")
     print(f"T0 WINDOW DONE: {out_root}")
 
 
