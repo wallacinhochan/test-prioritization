@@ -37,6 +37,9 @@ def package_t0_window(t0_dir: Path, out_dir: Path) -> Path:
     win_manifest = json.loads(manifest_src.read_text(encoding="utf-8"))
 
     for incident in win_manifest.get("incidents", []):
+        if ("detail" in incident or incident.get("source_ref") !=
+                f"evidencias/KAN-29/local/{t0_dir.name}/{incident['label']}/"):
+            raise ValueError("Incidente sem referência relativa ou com conteúdo bruto")
         label = incident["label"]
         for name, expected in incident.get("artifact_sha256", {}).items():
             if sha256_file(record_raw(f"{label}/{name}")) != expected:

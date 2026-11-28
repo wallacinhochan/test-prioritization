@@ -181,6 +181,7 @@ def collect_window(manifest, by_pos, image_id, fonte, collector, out_root):
     for pos in manifest["positions"]:
         sha = by_pos[pos]
         attempt = {"position": pos, "sha": sha, "label": f"pos-{pos:03d}",
+                   "source_ref": f"evidencias/KAN-29/local/{out_root.name}/pos-{pos:03d}/",
                    "started_at": datetime.now(timezone.utc).isoformat()}
         manifest["in_progress"] = attempt
         save_checkpoint(out_root, manifest)
@@ -192,7 +193,7 @@ def collect_window(manifest, by_pos, image_id, fonte, collector, out_root):
                 **attempt, "status": "failed_revision" if revision else "blocked_system",
                 "kind": error.kind if revision else type(error).__name__,
                 "exit_code": error.exit_code if revision else None,
-                "detail": str(error), "finished_at": datetime.now(timezone.utc).isoformat(),
+                "finished_at": datetime.now(timezone.utc).isoformat(),
                 "artifact_sha256": {name: sha256_file(out_root / attempt["label"] / name)
                                     for name in ("tentativa.json", "maven.log", "reconciliacao.log")
                                     if (out_root / attempt["label"] / name).is_file()},

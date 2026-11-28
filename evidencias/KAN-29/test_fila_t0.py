@@ -61,7 +61,7 @@ class FilaT0Test(unittest.TestCase):
 
     def test_falha_sistemica_interrompe_com_checkpoint(self):
         with TemporaryDirectory() as temp, patch("coletar_t0_janela.collect_one",
-                                                 side_effect=OSError("docker indisponível")):
+                                                 side_effect=OSError("docker indisponível em C:/privado/docker")):
             local = Path(temp)
             lote = local / "t0-fila-001-003"
             lote.mkdir()
@@ -72,3 +72,4 @@ class FilaT0Test(unittest.TestCase):
             self.assertEqual(plano["retry_required"], [1])
             self.assertEqual(plano["next_batch"], [2, 3, 4])
             self.assertEqual(plano["incidents"][0]["status"], "blocked_system")
+            self.assertNotIn("C:/privado/docker", (lote / "coleta_t0_manifesto.json").read_text())

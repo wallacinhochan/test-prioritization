@@ -34,6 +34,8 @@ python -B evidencias/KAN-29/empacotar_insumos.py evidencias/KAN-29/local/t0-fila
 
 O pacote preserva incidentes e hashes dos logs. Os logs brutos permanecem na tentativa local. A campanha sem diretório posicional encontra os pacotes pelo nome e incorpora as posições ao `inventory_100`, que registra presença do T0 e dos rankings T1–T3 separadamente. As posições 1–45 ficam apenas no inventário. O recorte primário continua em 51–100 sem 96.
 
+Para acrescentar os deltas T1, informe `--inventario-t1-ref <SHA completo>` na campanha técnica. O inventário lê os lotes 11–17 presentes nesse commit, verifica os hashes dos rankings, registra os SHA-256 dos manifestos e rejeita sobreposição ou divergência com a auditoria. Em `d8f9fd8b54e07aafe382a767b73b6c9f6740e304`, os lotes 11–13 acrescentam 12 posições às 60 posições T1 do lote 10 que podem entrar nesta rodada. A posição 96 tem seu SHA público no inventário, com o estado reservado nos quatro cenários. Os deltas ficam restritos ao inventário. Os cortes, modelos e resultados do lote 10 são independentes dessa opção.
+
 A fila conserva o código não zero do Surefire quando a suíte integral, sem interrupção na primeira falha, tem falhas naturais confirmadas no resumo final Maven, nos XMLs e no rastro. O exportador exige ausência de lacunas e de dumps de fork e identifica a classificação em `resumo.json`. Relatório truncado, tentativa filtrada ou falha de build e infraestrutura não libera a posição. As fixtures reproduzem uma falha natural completa e a perda de cobertura do XML.
 
 ## Evidência desta rodada
