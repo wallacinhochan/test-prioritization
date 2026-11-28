@@ -11,7 +11,7 @@ from time import perf_counter_ns
 from replay import (AVAILABILITY_FIELDS, BASE, FEATURES, KEYS, OVERHEAD_FIELDS, RANK_FIELDS,
                     SELECTION_FIELDS, digest, load_inputs, records, replay, require, write_csv,
                     write_json)
-from piloto import git
+from piloto import git, load_training_config
 
 LOTS_03 = {
     'congelado-expansao-v1': 'ef577158bc012d87784bbfab1b9ccb4ee80cf812',
@@ -206,10 +206,16 @@ def prepare(work, profile='04'):
     return files, sources, tables, feature_time
 
 
-def validate(output, profile='04'):
+def validate(output, profile='04', training_config=None):
     require(profile in PROFILES, f'Perfil de lotes desconhecido: {profile}')
     spec = PROFILES[profile]
+    policy, policy_source = load_training_config(training_config)
+    strategy = policy['RandomForest']['balanceamento']
     reference = spec['reference']
+    report_name = spec['report_name']
+    if strategy == 'ponderacao':
+        reference = reference.replace('.json', '-rf-ponderada.json')
+        report_name = Path(reference).name
     work = output / 'entradas'
     work.mkdir(parents=True)
     files, sources, tables, feature_time = prepare(work, profile=profile)
@@ -220,12 +226,17 @@ def validate(output, profile='04'):
             'O replay historico deve ficar sem ajustes e rankings')
 
     ranks, overhead, windows, coverage, fits = replay(
-        commits, labels, releases, features, costs, reference, feature_fields=FEATURE_FIELDS)
+        commits, labels, releases, features, costs, reference, feature_fields=FEATURE_FIELDS,
+        rf_strategy=strategy)
     require([w['decision_position'] for w in windows] == list(range(11, 100, 10)) and
             [w['eligible_rows'] for w in windows] == [0] * 4 + [524] * 5 and
             [w['status'] for w in windows] ==
             ['insufficient_labels'] * 4 + ['fit'] + ['no_new_labels'] * 4 and
             list(fits) == ['janela-50'], 'Cadencia ou corte de liberacao divergente')
+    if strategy == 'ponderacao':
+        weighting = windows[4]['rf_weighting']
+        require((weighting['zeros'], weighting['positivos'], weighting['peso_positivo']) ==
+                (343, 181, 343 / 181), 'Pesos RF divergentes na janela autorizada')
     rank_counts = Counter((r[0], r[1]) for r in ranks)
     require(rank_counts == {(commits[p], scenario): n for p, n in spec['expected_ranked']
                             for scenario in ('T2', 'T3')}, 'Cobertura de rankings divergente')
@@ -283,7 +294,9 @@ def validate(output, profile='04'):
         'environment': {'python': platform.python_version(), 'scikit-learn': version('scikit-learn'),
                         'clock': 'perf_counter_ns', 'cache': 'uncontrolled'},
     }
-    write_json(output / spec['report_name'], report)
+    if training_config is not None:
+        report['training_config'] = {**policy_source, 'policy': policy}
+    write_json(output / report_name, report)
     return report
 
 
@@ -292,6 +305,9 @@ if __name__ == '__main__':
     parser.add_argument('run', help='Novo diretorio sob local/')
     parser.add_argument('--ate-lote', choices=sorted(PROFILES), default='04',
                         help='Ultimo lote congelado T1 a incluir (padrao: 04)')
+    parser.add_argument('--configuracao-treino', type=Path,
+                        help='JSON versionado de treino; o padrao usa o baseline')
     args = parser.parse_args()
     require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', args.run), 'Nome de rodada invalido')
-    validate(BASE / 'local' / args.run, profile=args.ate_lote)
+    validate(BASE / 'local' / args.run, profile=args.ate_lote,
+             training_config=args.configuracao_treino)
