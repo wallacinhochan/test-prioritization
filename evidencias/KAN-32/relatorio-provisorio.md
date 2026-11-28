@@ -19,7 +19,11 @@ Os comandos Git abaixo podem ser executados neste worktree para localizar as fon
 
 ## Campanha ponderada para revisão
 
-A [síntese do lote 10](../KAN-30/campanha-lote-10.md) cobre 49 SHAs primários e cinco de validação. Em cada orçamento técnico, a cobertura conjunta é 46/49 e 1/5, respectivamente. Os cortes históricos comprovados são zero. O exportador associa métricas, referências, custos, curvas e lacunas por SHA a um consolidado verificado. A integração final depende do PR produtor KAN-29. Bibliografia e rastreabilidade histórica seguem pendentes da revisão científica final.
+A [síntese do lote 10](../KAN-30/campanha-lote-10.md) cobre 49 SHAs primários e cinco de validação. Em cada orçamento técnico, a cobertura conjunta é 46/49 e 1/5, respectivamente. A consulta preliminar ao consolidado do lote 10 registrou zero falhas naturais nos 49 T0 primários e APFDc indefinido por ausência de falhas nas 49 populações selecionadas. O exportador associa métricas, referências, custos, curvas e lacunas por SHA a um consolidado verificado. A integração final depende do PR produtor KAN-29. Bibliografia e rastreabilidade histórica seguem pendentes da revisão científica final.
+
+## Auditoria de disponibilidade histórica
+
+O commit `e60b12b` documenta 54 publicações retrospectivas de T0 e nenhum corte histórico de decisão por SHA. Cada publicação prova que a tentativa já estava disponível no instante registrado. Para escolher a referência T0 de um orçamento histórico, ainda é preciso comprovar que a publicação antecedeu a decisão daquele SHA. T2 e T3 seguem com zero linhas de ranking histórico por falta de evidência de liberação dos rótulos antes das decisões. Em cada orçamento de 25%, 50% e 75%, continuam sem prefixos históricos comparáveis os 49 SHAs primários e os cinco de validação. O JSON da auditoria mantém `cutoffs` vazio e o CSV registra o impacto por SHA e cenário. [Auditoria KAN-29, PR #31](https://github.com/wallacinhochan/test-prioritization/pull/31)
 
 ## Estado da evidência em 959c7b2
 

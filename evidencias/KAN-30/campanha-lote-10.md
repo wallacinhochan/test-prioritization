@@ -20,7 +20,7 @@ A tabela mede progresso do prefixo. Em cortes válidos, a contagem de falhas det
 
 ## Disponibilidade histórica
 
-O pacote registra **0/49** SHAs primários e **0/5** de validação com cortes comprovados em qualquer orçamento. Faltam instantes de decisão e referências de publicação auditáveis por SHA. A evidência de disponibilidade usada no replay técnico pertence àquela execução. O comparativo histórico de RQ2 permanece indisponível.
+A auditoria histórica em `e60b12b` comprovou **54 publicações retrospectivas de T0**. Os registros indicam quando os insumos já estavam publicados. A auditoria encontrou **zero cortes históricos de decisão por SHA**. T2 e T3 seguem com zero linhas de ranking histórico, pois falta comprovar a disponibilidade dos rótulos antes de decisões específicas. Em 25%, 50% e 75%, há zero prefixos históricos comparáveis em **49 SHAs primários e cinco de validação**. [Auditoria KAN-29, PR #31](https://github.com/wallacinhochan/test-prioritization/pull/31)
 
 ## Evidência sintética separada
 
