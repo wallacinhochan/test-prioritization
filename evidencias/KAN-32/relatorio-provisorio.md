@@ -6,7 +6,7 @@ Investigar em Apache Commons Lang o trade-off entre reduzir a suíte e preservar
 
 ## Coleta, processamento e auditoria das fontes
 
-Os comandos Git abaixo podem ser executados neste worktree para localizar as fontes versionadas no repositório compartilhado. Os comandos de reprodução nos READMEs devem ser executados no checkout do produtor, fixado na revisão correspondente, com os pré-requisitos e caminhos de saída indicados. A reprodução do relatório completo depende do futuro manifesto KAN-29.
+Os comandos Git abaixo podem ser executados neste worktree para localizar as fontes versionadas no repositório compartilhado. Os comandos de reprodução nos READMEs devem ser executados no checkout do produtor, fixado na revisão correspondente, com os pré-requisitos e caminhos de saída indicados. A reprodução do relatório completo usa os manifestos duráveis KAN-28 (`4ac2a12`) e KAN-29 (`8a7ded1`), condicionados à integração dos PRs #12 e #13.
 
 | Fonte Git e arquivo | Evidência auditada e condição de uso |
 |---|---|
@@ -17,7 +17,7 @@ Os comandos Git abaixo podem ser executados neste worktree para localizar as fon
 | `8a7ded1:evidencias/KAN-29/consolidado-58-60.json` e `evidencias/KAN-29/insumos-t0-57-60/manifesto-insumos.json` (PR #13) | Primeira consolidação ponta a ponta `T0–T3` no contrato KAN-15 v0.1.0 com **Modelo B de `startup`** e insumos duráveis verificados por SHA-256 (`57–60` + `--t0-49-50-dir` do PR #12), reunindo `6/100` execuções T0 instrumentadas (`49, 50, 57, 58, 59, 60`, `0` falhas naturais, 100% reconciliadas) e `4/100` posições avaliadas sob `25%/50%/75%`: janela consecutiva principal (`58, 59, 60`, referências `57→58`, `58→59`, `59→60`) e bloco técnico separado (`50`, referência `49→50`). Em regime incremental (`59–60`), economia líquida estimada de `9,1%–10,5%` sobre T0 (`12,1%` em `50`); na posição `58` (inicialização fria `.dirts` = `370,4 s`), `+118,9%` sobre T0. Overhead ML (`T2/T3`) `< 0,01%` (`1–7 ms`). Nos orçamentos `25%/50%/75%`, preparo Maven frio (`~81–85 s`) + seleção dominam os cortes curtos. |
 | `8bf6ebc:evidencias/KAN-25/README.md`, `evidencias/KAN-26/README.md` e `evidencias/KAN-27/README.md` | Fixture controlada e pacote oficial `scripts/metricas.py` validados (RQ1, RQ2 e APFDc) e agora exercitados também sobre os dados reais da consolidação KAN-29 (`8a7ded1`). |
 
-Os PRs abertos contra `main` (`1f17736`) — [#11](https://github.com/wallacinhochan/test-prioritization/pull/11) (KAN-22), [#12](https://github.com/wallacinhochan/test-prioritization/pull/12) (KAN-28), [#13](https://github.com/wallacinhochan/test-prioritization/pull/13) (KAN-29/30/31) e [#14](https://github.com/wallacinhochan/test-prioritization/pull/14) (KAN-18 Lote 05) — aguardam revisão e merge para fechar o ciclo de integração parcial. A versão científica final continua condicionada à ampliação da cobertura além de `21/100` T1 e `6/100` T0 e à revisão formal do grupo.
+Os PRs #11 (KAN-22) e #14 (KAN-18 Lote 05) já estão integrados em `main` (`1c3d292`). Os PRs [#12](https://github.com/wallacinhochan/test-prioritization/pull/12) (KAN-28) e [#13](https://github.com/wallacinhochan/test-prioritization/pull/13) (KAN-29/30/31) fornecem os manifestos duráveis e devem ser integrados antes deste relatório. A versão científica final continua condicionada à ampliação da cobertura além de `21/100` T1 e `6/100` T0 e à revisão formal do grupo.
 
 ## Reprodução dos componentes
 
