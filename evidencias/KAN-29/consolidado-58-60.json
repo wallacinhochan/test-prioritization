@@ -309,7 +309,7 @@
         },
         {
           "cenario": "T2",
-          "tempo_total_ms": 632045,
+          "tempo_total_ms": 632046,
           "tipo_tempo_total": "estimativa_serial",
           "motivo_tempo": null,
           "execucao_metodos_ms": 30968,
@@ -326,7 +326,7 @@
               "status": "measured"
             },
             "inference": {
-              "duration_ms": 1,
+              "duration_ms": 2,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#janela-50",
               "status": "measured"
             }
@@ -352,7 +352,7 @@
         },
         {
           "cenario": "T3",
-          "tempo_total_ms": 632050,
+          "tempo_total_ms": 632052,
           "tipo_tempo_total": "estimativa_serial",
           "motivo_tempo": null,
           "execucao_metodos_ms": 30968,
@@ -369,7 +369,7 @@
               "status": "measured"
             },
             "inference": {
-              "duration_ms": 6,
+              "duration_ms": 8,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#janela-50",
               "status": "measured"
             }
@@ -379,11 +379,11 @@
             "scenario": "T3",
             "phase": "training",
             "measurement_status": "measured",
-            "duration_ms": "183",
+            "duration_ms": "196",
             "source_ref": "evidencias/KAN-29/consolidado-58-60.json#janela-50"
           },
           "estado_treinamento": "measured",
-          "treinamento_ms": 183,
+          "treinamento_ms": 196,
           "testes_t0": 4647,
           "testes_selecionados": 75,
           "testes_selecionados_brutos": 75,
@@ -629,7 +629,7 @@
         },
         {
           "cenario": "T3",
-          "tempo_total_ms": 264072,
+          "tempo_total_ms": 264070,
           "tipo_tempo_total": "estimativa_serial",
           "motivo_tempo": null,
           "execucao_metodos_ms": 31427,
@@ -646,7 +646,7 @@
               "status": "measured"
             },
             "inference": {
-              "duration_ms": 7,
+              "duration_ms": 5,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#janela-50",
               "status": "measured"
             }
@@ -875,12 +875,12 @@
               "status": "measured"
             },
             "features": {
-              "duration_ms": 0,
+              "duration_ms": 1,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#features",
               "status": "measured"
             },
             "inference": {
-              "duration_ms": 2,
+              "duration_ms": 1,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#janela-50",
               "status": "measured"
             }
@@ -911,12 +911,12 @@
               "status": "measured"
             },
             "features": {
-              "duration_ms": 0,
+              "duration_ms": 1,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#features",
               "status": "measured"
             },
             "inference": {
-              "duration_ms": 7,
+              "duration_ms": 6,
               "source_ref": "evidencias/KAN-29/consolidado-58-60.json#janela-50",
               "status": "measured"
             }
@@ -1345,7 +1345,7 @@
   "kan15_package_sha256": {
     "commits.csv": "695d5c30547b86a516f883004998e104fc6c19d4c2fea580b21162ff3145a82b",
     "manifesto.json": "15d55d75c6169e0e5fb2e194de068d1cc08bdebb8f31524c815ddd89b0fc84cc",
-    "overhead.csv": "752f37d209091aebad6da3be312de5f2ae412ad0539acbf4deba4b7059666048",
+    "overhead.csv": "6eb7c8ec00e21c8454568e02d468d2f3fd01e6601200bd0955b967e6af040127",
     "rankings.csv": "367993084b8b986cd0832ec2d7d4a23cf280541fcbaf0ae4b45f0b2d93ad953b",
     "selection.csv": "0199b5b245c2878e425823fd6059f436a06f5459aaf40ba93f9c990b57f60db1",
     "t0_results.csv": "07bb609f452d16a3f8309777ea350c24a1dc3c17f91648636746ed9d71ac71ed",
@@ -1381,6 +1381,20 @@
         "21e65f8b312c6608b554e4f551315fb0651c3277"
       ],
       "lacunas": {}
+    }
+  },
+  "durable_inputs": {
+    "t0_window_57_60": {
+      "dir_name": "insumos-t0-57-60",
+      "manifest_sha256": "901ef4c503118f1d9bb6cab8b6ce593e707851eb171d2d45da983a7086e132f2",
+      "durable_files_verified": 13,
+      "raw_origin_files_recorded": 13
+    },
+    "t0_49_50": {
+      "dir_name": "insumos-rodada-v1",
+      "manifest_sha256": "de0f61d2b5e7941851fb46406ae2f7a48ef2e65dc1493df7602163e4b109b565",
+      "durable_files_verified": 35,
+      "raw_origin_files_recorded": 35
     }
   }
 }

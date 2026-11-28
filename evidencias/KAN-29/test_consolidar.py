@@ -53,6 +53,69 @@ class ConsolidarKan29Test(unittest.TestCase):
         aux = data["auxiliary_synthetic_evidence_separate"]
         self.assertEqual(aux["position"], 50)
         self.assertEqual(aux["mutants_total"], 4)
+        self.assertIn("durable_inputs", data)
+        self.assertIn("t0_window_57_60", data["durable_inputs"])
+        self.assertIn("t0_49_50", data["durable_inputs"])
+
+    def test_regenerates_consolidated_from_durable_inputs(self):
+        import tempfile
+        durable_57_60 = c.BASE / "insumos-t0-57-60"
+        self.assertTrue((durable_57_60 / "manifesto-insumos.json").is_file())
+        durable_49_50 = c.ROOT / "evidencias" / "KAN-28" / "insumos-rodada-v1"
+        has_49_50 = (durable_49_50 / "manifesto-insumos.json").is_file()
+        published = json.loads((c.BASE / "consolidado-58-60.json").read_text(encoding="utf-8"))
+
+        with tempfile.TemporaryDirectory(prefix="kan29-regen-") as tmp:
+            regen = c.consolidate(
+                durable_57_60,
+                Path(tmp),
+                t0_49_50_dir=durable_49_50 if has_49_50 else None,
+            )
+
+        self.assertEqual(regen["holdout"], published["holdout"])
+        self.assertEqual(regen["auxiliary_synthetic_evidence_separate"], published["auxiliary_synthetic_evidence_separate"])
+        self.assertEqual(regen["durable_inputs"]["t0_window_57_60"], published["durable_inputs"]["t0_window_57_60"])
+
+        def deterministic_projection(items):
+            proj = []
+            for item in items:
+                rq1_det = [
+                    {
+                        "cenario": r["cenario"],
+                        "testes_t0": r["testes_t0"],
+                        "testes_selecionados": r["testes_selecionados"],
+                        "reducao": r["reducao"],
+                        "execucao_metodos_ms": r["execucao_metodos_ms"],
+                        "preparo_ms": r["preparo_ms"],
+                        "selection_overhead": r["overhead"]["selection"],
+                        "estado_treinamento": r["estado_treinamento"],
+                        "falhas_t0": r["falhas_t0"],
+                        "detectadas": r["detectadas"],
+                    }
+                    for r in item["rq1"]
+                ]
+                proj.append({
+                    "position": item["position"],
+                    "commit_sha": item["commit_sha"],
+                    "reference_t0_position": item["reference_t0_position"],
+                    "rq1": rq1_det,
+                    "rq2_by_budget": item["rq2_by_budget"],
+                    "apfdc": item["apfdc"],
+                })
+            return proj
+
+        self.assertEqual(
+            deterministic_projection(regen["main_consecutive_results"]),
+            deterministic_projection(published["main_consecutive_results"]),
+        )
+        if has_49_50:
+            self.assertEqual(regen["durable_inputs"]["t0_49_50"], published["durable_inputs"]["t0_49_50"])
+            self.assertEqual(regen["coverage_100_commits"], published["coverage_100_commits"])
+            self.assertEqual(regen["cobertura_rq2"], published["cobertura_rq2"])
+            self.assertEqual(
+                deterministic_projection(regen["technical_validation_results"]),
+                deterministic_projection(published["technical_validation_results"]),
+            )
 
 
 if __name__ == "__main__":

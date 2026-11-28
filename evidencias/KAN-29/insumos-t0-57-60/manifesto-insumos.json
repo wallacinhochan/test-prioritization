@@ -1,0 +1,35 @@
+{
+  "ticket": "KAN-29",
+  "kind": "durable_t0_window_inputs",
+  "source_dir_name": "t0-57-60",
+  "arquivos_duraveis_sha256": {
+    "coleta_t0_manifesto.json": "f927b6c176b30718a2c848c64a1f39b660d39ca5b80349d949f7220e695d3216",
+    "pos-057/derivados/resumo.json": "3a045fd8a242c6a09af1c74e6056ae66288f8e851e905a8e68c246283d7bc0ac",
+    "pos-057/derivados/t0_results.csv.gz": "7428fbb04ffac6691518215a4e1441ff0637ded0248331d1ed322d83df0d380e",
+    "pos-057/derivados/t0_runs.csv": "448d712d8df0d1e3cbc07e34e7223cbf181f76ed1ec34f5e5e93c15cfe7e1229",
+    "pos-058/derivados/resumo.json": "b7a24ce46de0b6dd2889237402c69df78bc187c5d215bf93928441c0916aabed",
+    "pos-058/derivados/t0_results.csv.gz": "5e8579c6abfd1e39776c57bef418db601de85d4b6d62a5b9064efeb82b5b9998",
+    "pos-058/derivados/t0_runs.csv": "af46353748fff8d82a56559c08e21f60d497526a3d212c78c20696211cf96eb3",
+    "pos-059/derivados/resumo.json": "a436040c5abd8f0316a1d11c11adc3e9a39da484a293fd005cad007874993d28",
+    "pos-059/derivados/t0_results.csv.gz": "c9d5694cfdadcb52e8fbc234afec01f3bda7010349ff9a8d995a93bbe6aa0e93",
+    "pos-059/derivados/t0_runs.csv": "79ec2b80e135bf5530cb0fe90ce8668b126972e3dffca75876ea2a01ea3c26a7",
+    "pos-060/derivados/resumo.json": "0ed3645eb824bd8964b96e0239bc1c3233b8aebd22e3db5f68516bef82bc79a8",
+    "pos-060/derivados/t0_results.csv.gz": "2e43a079fb3c2eb906af61d8bb9805ee7fee33e529d9ce40fd64dd66b44d3e31",
+    "pos-060/derivados/t0_runs.csv": "3b6a5cb01c920ebb2a95d5b10465cfbf8e0ca799db1712ae56b9d909da3feab3"
+  },
+  "arquivos_brutos_origem_sha256": {
+    "coleta_t0_manifesto.json": "f927b6c176b30718a2c848c64a1f39b660d39ca5b80349d949f7220e695d3216",
+    "pos-057/derivados/resumo.json": "3a045fd8a242c6a09af1c74e6056ae66288f8e851e905a8e68c246283d7bc0ac",
+    "pos-057/derivados/t0_runs.csv": "448d712d8df0d1e3cbc07e34e7223cbf181f76ed1ec34f5e5e93c15cfe7e1229",
+    "pos-057/derivados/t0_results.csv": "6921e9c3292ee9f12fa8d0bb620b233480993cc6468ac5b0de2b64fc5115a420",
+    "pos-058/derivados/resumo.json": "b7a24ce46de0b6dd2889237402c69df78bc187c5d215bf93928441c0916aabed",
+    "pos-058/derivados/t0_runs.csv": "af46353748fff8d82a56559c08e21f60d497526a3d212c78c20696211cf96eb3",
+    "pos-058/derivados/t0_results.csv": "adb692fd32e62545cb26e2049df70fc41b0555dc9c2b4ab4697cfe294b837841",
+    "pos-059/derivados/resumo.json": "a436040c5abd8f0316a1d11c11adc3e9a39da484a293fd005cad007874993d28",
+    "pos-059/derivados/t0_runs.csv": "79ec2b80e135bf5530cb0fe90ce8668b126972e3dffca75876ea2a01ea3c26a7",
+    "pos-059/derivados/t0_results.csv": "2af21a9369ed33d16981315eeffae476af50f45dc40392eb3b83bf9e1f00c7be",
+    "pos-060/derivados/resumo.json": "0ed3645eb824bd8964b96e0239bc1c3233b8aebd22e3db5f68516bef82bc79a8",
+    "pos-060/derivados/t0_runs.csv": "3b6a5cb01c920ebb2a95d5b10465cfbf8e0ca799db1712ae56b9d909da3feab3",
+    "pos-060/derivados/t0_results.csv": "e1b5697b4a56306e88bb014797c310707715b83a105f4f287d83e217d52d571e"
+  }
+}

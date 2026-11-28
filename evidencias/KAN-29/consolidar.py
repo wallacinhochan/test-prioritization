@@ -1,6 +1,7 @@
 """Consolida dados T0-T3 da KAN-29 no contrato KAN-15 0.1.0 e calcula RQ1/RQ2/APFDc."""
 import argparse
 import csv
+import gzip
 import hashlib
 import json
 import platform
@@ -203,8 +204,38 @@ def prepare_t1_t2_t3(work_dir: Path):
     }
 
 
+def _open_text_maybe_gz(path: Path):
+    if path.is_file():
+        return path.open(encoding="utf-8", newline="")
+    gz_path = Path(str(path) + ".gz")
+    if gz_path.is_file():
+        return gzip.open(gz_path, mode="rt", encoding="utf-8", newline="")
+    raise FileNotFoundError(f"Arquivo nao encontrado: {path} (nem {gz_path})")
+
+
+def verify_durable_manifest(folder: Path | None):
+    if folder is None:
+        return None
+    manifest_path = folder / "manifesto-insumos.json"
+    if not manifest_path.is_file():
+        return None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for rel, expected in manifest["arquivos_duraveis_sha256"].items():
+        actual = digest((folder / rel).read_bytes())
+        if actual != expected:
+            raise ValueError(f"SHA-256 divergente em insumo duravel {folder / rel}: esperado {expected}, obtido {actual}")
+    return {
+        "dir_name": folder.name,
+        "manifest_sha256": digest(manifest_path.read_bytes()),
+        "durable_files_verified": len(manifest["arquivos_duraveis_sha256"]),
+        "raw_origin_files_recorded": len(manifest.get("arquivos_brutos_origem_sha256", {})),
+    }
+
+
 def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None):
     entries = {}
+    win_durable = verify_durable_manifest(t0_window_dir)
+    ref_durable = verify_durable_manifest(t0_49_50_dir)
     win_manifest = json.loads((t0_window_dir / "coleta_t0_manifesto.json").read_text(encoding="utf-8"))
     for att in win_manifest["attempts"]:
         pos = att["position"]
@@ -220,29 +251,56 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None):
             "resumo": resumo,
             "origin": "kan29_coleta_57_60",
         }
-    if t0_49_50_dir and (t0_49_50_dir / "execucao_manifesto.json").is_file():
-        m28 = json.loads((t0_49_50_dir / "execucao_manifesto.json").read_text(encoding="utf-8"))
-        for label, pos in (("t0-49", 49), ("t0-50", 50)):
-            att = m28["attempts"][label]
-            deriv = t0_49_50_dir / label / "derivados"
-            resumo = json.loads((deriv / "resumo.json").read_text(encoding="utf-8"))
-            entries[pos] = {
-                "position": pos,
-                "sha": att["sha"],
-                "attempt_id": f"kan28-{label}",
-                "finish": att["finish"],
-                "image": att["image"],
-                "derivados": deriv,
-                "resumo": resumo,
-                "origin": "kan28_rodada_v1_mesmo_host",
-            }
-    return entries, win_manifest
+    if t0_49_50_dir:
+        if (t0_49_50_dir / "execucao_manifesto.json").is_file():
+            m28 = json.loads((t0_49_50_dir / "execucao_manifesto.json").read_text(encoding="utf-8"))
+            for label, pos in (("t0-49", 49), ("t0-50", 50)):
+                att = m28["attempts"][label]
+                deriv = t0_49_50_dir / label / "derivados"
+                resumo = json.loads((deriv / "resumo.json").read_text(encoding="utf-8"))
+                entries[pos] = {
+                    "position": pos,
+                    "sha": att["sha"],
+                    "attempt_id": f"kan28-{label}",
+                    "finish": att["finish"],
+                    "image": att["image"],
+                    "derivados": deriv,
+                    "resumo": resumo,
+                    "origin": "kan28_rodada_v1_mesmo_host",
+                }
+        elif (t0_49_50_dir / "coleta_t0_manifesto.json").is_file():
+            m49 = json.loads((t0_49_50_dir / "coleta_t0_manifesto.json").read_text(encoding="utf-8"))
+            for att in m49["attempts"]:
+                pos = att["position"]
+                deriv = t0_49_50_dir / att["label"] / "derivados"
+                resumo = json.loads((deriv / "resumo.json").read_text(encoding="utf-8"))
+                entries[pos] = {
+                    "position": pos,
+                    "sha": att["sha"],
+                    "attempt_id": f"kan29-{att['label']}",
+                    "finish": att["finish"],
+                    "image": att["image"],
+                    "derivados": deriv,
+                    "resumo": resumo,
+                    "origin": "kan29_coleta_49_50",
+                }
+        else:
+            raise FileNotFoundError(
+                f"Manifesto nao encontrado em --t0-49-50-dir ({t0_49_50_dir}): "
+                "esperado execucao_manifesto.json (KAN-28) ou coleta_t0_manifesto.json (KAN-29)"
+            )
+    durable_meta = {}
+    if win_durable is not None:
+        durable_meta["t0_window_57_60"] = win_durable
+    if ref_durable is not None:
+        durable_meta["t0_49_50"] = ref_durable
+    return entries, win_manifest, durable_meta
 
 
 def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = None):
     out_dir.mkdir(parents=True, exist_ok=True)
     t123 = prepare_t1_t2_t3(out_dir / "intermediarios")
-    t0_entries, win_manifest = load_t0_entries(t0_window_dir, t0_49_50_dir)
+    t0_entries, win_manifest, durable_meta = load_t0_entries(t0_window_dir, t0_49_50_dir)
 
     images = {e["image"] for e in t0_entries.values()}
     if len(images) != 1:
@@ -265,11 +323,11 @@ def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = 
     t0_runs_rows, t0_results_rows = [], []
     for pos in sorted(t0_entries):
         deriv = t0_entries[pos]["derivados"]
-        with (deriv / "t0_runs.csv").open(encoding="utf-8", newline="") as fh:
+        with _open_text_maybe_gz(deriv / "t0_runs.csv") as fh:
             for r in csv.DictReader(fh):
                 t0_runs_rows.append((r["commit_sha"], r["scenario"], r["run_status"],
                                      r["suite_duration_ms"], r["source_ref"]))
-        with (deriv / "t0_results.csv").open(encoding="utf-8", newline="") as fh:
+        with _open_text_maybe_gz(deriv / "t0_results.csv") as fh:
             for r in csv.DictReader(fh):
                 t0_results_rows.append((r["commit_sha"], r["scenario"], r["test_id"], r["outcome"],
                                         r["duration_ms"], r["execution_order"], r["source_ref"]))
@@ -456,6 +514,8 @@ def consolidate(t0_window_dir: Path, out_dir: Path, t0_49_50_dir: Path | None = 
         "kan15_package_sha256": package_hashes,
         "cobertura_rq2": metricas_out["cobertura_rq2"],
     }
+    if durable_meta:
+        consolidated["durable_inputs"] = durable_meta
     return consolidated
 
 

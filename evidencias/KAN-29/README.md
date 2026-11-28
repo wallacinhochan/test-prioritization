@@ -42,7 +42,25 @@ Consolidação reproduzível dos dados brutos e métricas de `T0`, `T1`, `T2` (K
 - **Bloco separado de validação técnica (posição 50, ref. 49: `293.900 ms`):** redução de `91,13%` (`412 / 4.646` métodos elegíveis), `selection = 78.575 ms`, tempo total estimado `257,0 s` vs. `292,5 s` em T0 (`−12,1%`); em 75% (`220.425 ms`), `T0 = 4.265`, `T1 = 410`, `T2 = 320`, `T3 = 332` métodos concluídos.
 - **Evidência auxiliar sintética (separada):** 4 mutantes na revisão 50 (`d2c0e7a:evidencias/KAN-19/avaliacao-expansao50.json`, `3/4` detectados por `T0–T3` e `1/4` indeterminado), mantida fora do oráculo natural T0.
 
-## 3. Reprodução e verificação
+## 3. Reprodução, insumos auditáveis e verificação
+
+### Insumos auditáveis com SHA-256
+
+- **Janela consecutiva `57–60` (KAN-29):** versionada em [`insumos-t0-57-60/`](insumos-t0-57-60/) com manifesto [`insumos-t0-57-60/manifesto-insumos.json`](insumos-t0-57-60/manifesto-insumos.json) (SHA-256 dos arquivos duráveis e dos arquivos brutos de origem em `local/t0-57-60/`).
+- **Bloco técnico `49–50` (dependência do PR #12 / KAN-28):** utiliza os insumos duráveis `evidencias/KAN-28/insumos-rodada-v1/` (com `manifesto-insumos.json` verificado por SHA-256 no PR #12) ou uma coleta equivalente gerada por `coletar_t0_janela.py --posicoes 49 50`.
+
+### Verificação determinística imediata (sem Docker, com bloco técnico `49–50` do PR #12)
+
+Com dependências Python em `evidencias/MUTACAO/modelos/local/deps` e o pacote durável da KAN-28 (`evidencias/KAN-28/insumos-rodada-v1`, entregue no PR #12):
+
+```powershell
+$python = "$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
+$env:PYTHONPATH = "$PWD/evidencias/MUTACAO/modelos/local/deps"
+& $python -B evidencias/KAN-29/consolidar.py evidencias/KAN-29/insumos-t0-57-60 --t0-49-50-dir evidencias/KAN-28/insumos-rodada-v1 --work-dir evidencias/KAN-29/local/consolidado-verificacao --saida evidencias/KAN-29/local/consolidado-verificacao/consolidado.json
+& $python -B -m unittest discover -s evidencias/KAN-29 -v
+```
+
+### Coleta física completa do zero (Docker)
 
 Com a imagem `test-prioritization/commons-lang:kan13`, clone bare `../KAN-10-upstream.git`, JARs JUnit Platform 1.13.4 e dependências Python em `evidencias/MUTACAO/modelos/local/deps`:
 
@@ -50,6 +68,7 @@ Com a imagem `test-prioritization/commons-lang:kan13`, clone bare `../KAN-10-ups
 $python = "$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 $env:PYTHONPATH = "$PWD/evidencias/MUTACAO/modelos/local/deps"
 & $python -B evidencias/KAN-29/coletar_t0_janela.py t0-nova --posicoes 57 58 59 60
-& $python -B evidencias/KAN-29/consolidar.py evidencias/KAN-29/local/t0-nova --work-dir evidencias/KAN-29/local/consolidado-nova --saida evidencias/KAN-29/local/consolidado-nova/consolidado.json
+& $python -B evidencias/KAN-29/coletar_t0_janela.py t0-49-50-nova --posicoes 49 50
+& $python -B evidencias/KAN-29/consolidar.py evidencias/KAN-29/local/t0-nova --t0-49-50-dir evidencias/KAN-29/local/t0-49-50-nova --work-dir evidencias/KAN-29/local/consolidado-nova --saida evidencias/KAN-29/local/consolidado-nova/consolidado.json
 & $python -B -m unittest discover -s evidencias/KAN-29 -v
 ```
