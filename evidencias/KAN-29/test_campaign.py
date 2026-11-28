@@ -9,6 +9,30 @@ from simular import referencia
 
 
 class CampaignTest(unittest.TestCase):
+    def test_early_t0_is_inventory_only_and_reservation_stays_closed(self):
+        commits = {p: f"{p:040x}" for p in range(1, 101)}
+        t123 = {"commits": commits, "ranking_rows": [(commits[1], "T1")], "kan22_coverage": [],
+                "lot_by_pos": {}, "lot_sources": {}, "rf_strategy": "baseline",
+                "historical_ranking_rows": 0, "windows": []}
+        entrada = {"attempt_id": "t0-1", "finish": "2026-11-28T10:00:00Z",
+                   "available_at": "2026-11-28T10:05:00Z", "exit_code": 0,
+                   "resumo": {"gaps": {}, "xml_cases": 1, "matched_cases": 1}}
+        pacote = {"fila": {"incidents": [{"position": 2, "sha": commits[2], "status": "failed_revision"}]}}
+        with TemporaryDirectory() as temp:
+            path = Path(temp)
+            result = consolidar.consolidate_campaign(path, path, t123, {1: entrada},
+                                                     {1: {"run_status": "complete"}}, pacote,
+                                                     "2026-11-28T11:00:00Z", {})
+            manifest = (path / "manifesto_technical.json").read_text()
+        self.assertEqual(len(result["inventory_100"]), 100)
+        self.assertEqual(result["inventory_100"][0]["scope"], "inventory_only")
+        self.assertEqual(result["inventory_100"][0]["scenarios"]["T0"], "complete")
+        self.assertEqual(result["inventory_100"][0]["scenarios"]["T1"], "ranking_present")
+        self.assertEqual(result["inventory_100"][1]["scenarios"]["T0"], "incomplete")
+        self.assertEqual(result["inventory_100"][95]["scope"], "reserved")
+        self.assertNotIn(commits[96], manifest)
+        self.assertNotIn(commits[1], manifest)
+
     def test_select_lots_and_exclude_current_holdout(self):
         self.assertEqual([len(consolidar.select_lots(n)) for n in ("04", "05", "10")],
                          [4, 5, 10])

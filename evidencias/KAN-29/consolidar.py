@@ -337,6 +337,10 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
                 "origin": f"kan29_{extra_dir.name}",
             }
         if extra_durable is not None:
+            if extra_manifest.get("incidents"):
+                extra_durable["incidents"] = extra_manifest["incidents"]
+            if extra_manifest.get("in_progress"):
+                extra_durable["in_progress"] = extra_manifest["in_progress"]
             durable_meta[extra_dir.name] = extra_durable
     if t0_49_50_dir:
         if (t0_49_50_dir / "execucao_manifesto.json").is_file():
@@ -440,11 +444,13 @@ def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, hi
     historical_publications = historical.get("t0_publications", {})
     if (set(historical) - {"cutoffs", "t0_publications"}
             or set(historical_dates) - {str(pos) for pos in universe}
-            or set(historical_publications) - {str(pos) for pos in entries}):
+            or set(historical_publications) - {str(pos) for pos in entries if pos in universe}):
         raise ValueError("Cortes históricos fora do recorte")
     references = {}
     historical_references = {}
     for pos, entry in entries.items():
+        if pos not in universe:
+            continue
         reference = campaign_reference(entry, runs[pos])
         if reference:
             references[commits[pos]] = reference
@@ -542,7 +548,32 @@ def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, hi
                                                        for c in by_pos.get(pos, ())) == len(scenarios)]
                                        for p in (25, 50, 75)}}
     (pack / "manifesto.json").write_bytes((out_dir / "manifesto_technical.json").read_bytes())
-    return {"ticket": "KAN-29", "data_kind": "kan29_campaign",
+    incidents_by_pos = defaultdict(list)
+    for package, metadata in durable.items():
+        for incident in metadata.get("incidents", []):
+            pos = incident["position"]
+            if pos == HOLDOUT or commits.get(pos) != incident["sha"]:
+                raise ValueError(f"Incidente T0 incompatível com auditoria: {package} posição {pos}")
+            incidents_by_pos[pos].append({"package": package, **incident})
+        if active := metadata.get("in_progress"):
+            pos = active["position"]
+            if pos == HOLDOUT or commits.get(pos) != active["sha"]:
+                raise ValueError(f"Checkpoint T0 incompatível com auditoria: {package} posição {pos}")
+            incidents_by_pos[pos].append({"package": package, **active, "status": "interrupted"})
+    inventory = []
+    for pos, sha in sorted(commits.items()):
+        if pos == HOLDOUT:
+            inventory.append({"position": pos, "scope": "reserved",
+                              "scenarios": dict.fromkeys(scenarios, "excluded_current_round")})
+            continue
+        t0 = ("complete" if pos in entries and campaign_complete(entries[pos], runs[pos]) else
+              "incomplete" if pos in entries or incidents_by_pos[pos] else "missing")
+        scope = "primary" if pos in PRIMARY else "validation_reference" if pos in VALIDATION else "inventory_only"
+        inventory.append({"position": pos, "commit_sha": sha, "scope": scope,
+                          "scenarios": {"T0": t0, **{sc: "ranking_present" if (sha, sc) in ranks
+                                                     else "ranking_missing" for sc in scenarios[1:]}},
+                          "t0_incidents": incidents_by_pos[pos]})
+    return {"ticket": "KAN-29", "data_kind": "kan29_campaign", "inventory_100": inventory,
             "technical_cutoff": cutoff, "holdout": {"position": 96, "labels_read": False},
             "coverage": {"primary_size": len(PRIMARY), "validation_reference_size": len(VALIDATION),
                          "t0_positions": sorted(entries),
@@ -833,6 +864,8 @@ def main():
             parser.error("informe t0_window_dir ou --corte-tecnico")
         args.t0_window_dir = BASE / "insumos-t0-57-60"
         args.extra_t0_dir = [BASE / f"insumos-t0-{label}" for label in T0_PACKAGES if label != "57-60"] + args.extra_t0_dir
+        args.extra_t0_dir.extend(sorted(BASE.glob("insumos-t0-fila-*")))
+        args.extra_t0_dir = list(dict.fromkeys(p.resolve() for p in args.extra_t0_dir))
         args.t0_49_50_dir = args.t0_49_50_dir or BASE.parent / "KAN-28" / "insumos-rodada-v1"
     historical = (json.loads(args.cortes_historicos.read_text(encoding="utf-8"))
                   if args.cortes_historicos else None)

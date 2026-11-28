@@ -18,6 +18,13 @@ COMMITS_CSV = ROOT / "evidencias" / "KAN-10" / "commits.csv"
 IMAGE = "test-prioritization/commons-lang:kan13"
 
 
+class RevisionFailure(RuntimeError):
+    def __init__(self, kind, detail, exit_code):
+        super().__init__(detail)
+        self.kind = kind
+        self.exit_code = exit_code
+
+
 def git_env():
     env = os.environ.copy()
     env.setdefault("GIT_CONFIG_COUNT", "1")
@@ -120,12 +127,30 @@ def collect_one(pos: int, sha: str, image_id: str, source_repo: Path, collector:
     }
     (attempt_dir / "tentativa.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"[{label} {sha[:7]}] exit={proc.returncode} wall_host={(finish - start).total_seconds():.2f}s", flush=True)
+    if proc.returncode in (125, 126, 127) or proc.returncode < 0:
+        raise RuntimeError(f"Docker/executor interrompido, código {proc.returncode}")
+    if not (evidencia / "surefire-exit.tsv").is_file():
+        log = log_path.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"No space left on device|Temporary failure in name resolution", log, re.I):
+            raise RuntimeError("Infraestrutura indisponível; consulte maven.log")
+        raise RevisionFailure("build_or_run_incomplete", "Executor não fechou a suíte Surefire",
+                              proc.returncode)
+    missing = [name for name in ("eventos.tsv", "eventos.tsv.clock.tsv", "marcos.tsv")
+               if not (evidencia / name).is_file()]
+    if missing:
+        raise RevisionFailure("missing_evidence", f"Evidência ausente: {', '.join(missing)}",
+                              proc.returncode)
     derived = attempt_dir / "derivados"
     source_ref = f"evidencias/KAN-29/local/{out_root.name}/{label}/derivados/resumo.json"
-    subprocess.run([
-        sys.executable, "-B", str(KAN23_COLETA / "reconciliar_t0.py"),
-        str(evidencia), str(derived), "--kan15-source-ref", source_ref,
-    ], check=True)
+    with (attempt_dir / "reconciliacao.log").open("wb") as log:
+        reconciled = subprocess.run([
+            sys.executable, "-B", str(KAN23_COLETA / "reconciliar_t0.py"),
+            str(evidencia), str(derived), "--kan15-source-ref", source_ref, "--revision-error-exit",
+        ], stdout=log, stderr=subprocess.STDOUT)
+    if reconciled.returncode == 20:
+        raise RevisionFailure("reconciliation_incomplete", "Rastro, relógio ou relatórios não conciliados",
+                              proc.returncode)
+    reconciled.check_returncode()
     resumo = json.loads((derived / "resumo.json").read_text(encoding="utf-8"))
     meta["execution_classification"] = resumo["execution_classification"]
     meta["derived_available_locally_at"] = datetime.now(timezone.utc).isoformat()
@@ -144,6 +169,42 @@ def collect_one(pos: int, sha: str, image_id: str, source_repo: Path, collector:
     return meta
 
 
+def save_checkpoint(out_root, manifest):
+    checkpoint = out_root / "coleta_t0_manifesto.tmp"
+    checkpoint.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    checkpoint.replace(out_root / "coleta_t0_manifesto.json")
+
+
+def collect_window(manifest, by_pos, image_id, fonte, collector, out_root):
+    manifest["incidents"] = []
+    save_checkpoint(out_root, manifest)
+    for pos in manifest["positions"]:
+        sha = by_pos[pos]
+        attempt = {"position": pos, "sha": sha, "label": f"pos-{pos:03d}",
+                   "started_at": datetime.now(timezone.utc).isoformat()}
+        manifest["in_progress"] = attempt
+        save_checkpoint(out_root, manifest)
+        try:
+            manifest["attempts"].append(collect_one(pos, sha, image_id, fonte, collector, out_root))
+        except BaseException as error:
+            revision = isinstance(error, RevisionFailure)
+            manifest["incidents"].append({
+                **attempt, "status": "failed_revision" if revision else "blocked_system",
+                "kind": error.kind if revision else type(error).__name__,
+                "exit_code": error.exit_code if revision else None,
+                "detail": str(error), "finished_at": datetime.now(timezone.utc).isoformat(),
+                "artifact_sha256": {name: sha256_file(out_root / attempt["label"] / name)
+                                    for name in ("tentativa.json", "maven.log", "reconciliacao.log")
+                                    if (out_root / attempt["label"] / name).is_file()},
+            })
+            print(f"[{attempt['label']}] {error}", file=sys.stderr, flush=True)
+            if not revision:
+                raise
+        finally:
+            manifest.pop("in_progress")
+            save_checkpoint(out_root, manifest)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id", help="Novo diretorio sob evidencias/KAN-29/local/")
@@ -158,12 +219,14 @@ def main():
         parser.error("run_id invalido")
     if 96 in args.posicoes:
         parser.error("Holdout 96 nao permitido")
+    by_pos = load_positions()
+    if len(set(args.posicoes)) != len(args.posicoes) or any(p not in by_pos for p in args.posicoes):
+        parser.error("Posições inválidas ou repetidas")
 
     out_root = BASE / "local" / args.run_id
     out_root.mkdir(parents=True, exist_ok=False)
     image_id, base_label = inspect_image()
     collector = compile_collector(image_id, args.junit_dir, out_root)
-    by_pos = load_positions()
 
     manifest = {
         "ticket": "KAN-29",
@@ -183,13 +246,7 @@ def main():
         "positions": args.posicoes,
         "attempts": [],
     }
-    for pos in args.posicoes:
-        manifest["attempts"].append(
-            collect_one(pos, by_pos[pos], image_id, args.fonte, collector, out_root)
-        )
-        checkpoint = out_root / "coleta_t0_manifesto.tmp"
-        checkpoint.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        checkpoint.replace(out_root / "coleta_t0_manifesto.json")
+    collect_window(manifest, by_pos, image_id, args.fonte, collector, out_root)
     print(f"T0 WINDOW DONE: {out_root}")
 
 
