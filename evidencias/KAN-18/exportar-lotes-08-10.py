@@ -32,8 +32,9 @@ LOT_CONFIG = {
 }
 
 
-def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
-    targets, expected_total = LOT_CONFIG[lote]
+def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None, custom_targets=None, custom_prior=()):
+    custom = custom_targets is not None
+    targets, expected_total = (custom_targets, None) if custom else LOT_CONFIG[lote]
     destination = f"evidencias/KAN-18/congelado-expansao-lote-{lote}"
 
     prior_lots = list(BASE_PRIOR_LOTS)
@@ -44,6 +45,7 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
         assert commit_lote09, "--commit-lote09 obrigatorio para exportar lote 10"
         prior_lots.append(("09", HERE / "congelado-expansao-lote-09", commit_lote09))
 
+    prior_lots.extend(custom_prior)
     previous = common.manifest_data(OLD / "manifesto.json")
     for name, expected in previous["saidas_sha256"].items():
         assert common.hash_file(OLD / name) == expected, name
@@ -66,13 +68,14 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
 
     output = defaultdict(list)
     entries = {}
+    unavailable = {}
     git = ["git", "-c", "safe.directory=*", f"--git-dir={upstream.resolve()}"]
 
     for pos in targets:
         row = audit[pos - 1]
         assert row["estado_selecao"] == "indisponivel" and row["holdout"] == "false"
         sha, parent = row["sha"], row["pai"]
-        assert parent == audit[pos - 2]["sha"] and sha not in occupied
+        assert (pos == 1 or parent == audit[pos - 2]["sha"]) and sha not in occupied
         assert subprocess.check_output([*git, "rev-parse", f"{sha}^1"], text=True).strip() == parent
 
         folder = run / str(pos)
@@ -86,6 +89,14 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
                                        text=True).splitlines()
         assert common.lines(folder / "diff.txt") == diff
 
+        control_path = folder / "controle.status"
+        if custom and (not control_path.exists() or common.lines(control_path) == ["coleta_incompleta"]):
+            phases = {phase: {"ns": ns, "rc": rc} for phase, (ns, rc) in measured.items()
+                      if phase.endswith(f"_{pos}") or (pos == targets[0] and phase == "inicializacao")}
+            logs = {path.name: common.hash_file(path) for path in sorted(folder.glob("*.log"))}
+            unavailable[f"posicao-{pos:03}"] = {"sha": sha, "pai": parent, "fases_ns_rc": phases,
+                                              "motivo": "coleta_incompleta", "logs_sha256": logs}
+            continue
         fallback = (folder / "fallback").read_text(encoding="utf-8").strip()
         continuity = common.lines(folder / "continuidade")[0]
         candidates = common.inventory(folder / "metodos.tsv")
@@ -99,7 +110,8 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
             pure = None
             pure_roots = set()
         else:
-            assert common.lines(folder / "controle.status") == ["equivalente"]
+            control_method = common.lines(folder / "controle.status")
+            assert control_method == ["equivalente"] or (custom and control_method == ["selo_e_saida_validados"])
             assert all(measured[f"{phase}_{pos}"][1] == 0 for phase in
                        ("dirts", "selo", "selecao", "expansao"))
             pure_roots = set(common.lines(folder / "dirts-roots.txt"))
@@ -195,6 +207,8 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
             cost = costs[sha]
             availability[sha] = (label, row["continuidade"], row["candidatos"], row["selecionados"],
                                  row["fallback"], cost["measurement_status"], cost["duration_ms"])
+    if custom:
+        expected_total = sum(row["estado_selecao"] == "congelado" for row in audit) + len(occupied) + len(entries)
     assert len(availability) == expected_total
     with (out / "disponibilidade.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
@@ -223,7 +237,7 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
         "fallback": previous["fallback"],
         "ambiente": env_info,
         "holdout": previous["holdout"],
-        "cobertura": {"posicoes_delta": list(targets), "soma_com_base": expected_total, "lacunas": 100 - expected_total},
+        "cobertura": {"posicoes_delta": [item["posicao"] for item in entries.values()], "soma_com_base": expected_total, "lacunas": 100 - expected_total},
         "execucao_fisica_de_testes": False,
         "custo": "inicializacao atribuida ao primeiro alvo; selecao ate lista pronta; controles isolados fora do overhead",
         "entradas_comuns_sha256": {p.name: common.hash_file(p) for p in sorted(run.iterdir()) if p.is_file()},
@@ -231,6 +245,9 @@ def main(lote, run, upstream, out, *, commit_lote08=None, commit_lote09=None):
         "revisoes": entries,
         "saidas_sha256": {p.name: common.hash_file(p) for p in sorted(out.glob("*.csv"))},
     }
+    if custom:
+        m["indisponibilidades_da_coleta"] = unavailable
+        m["validacao"] = "reproducao isolada no piloto; controle sem diff por ancora e selo por alvo na serie"
     final = targets[-1]
     checkpoint = run / f"estado-{final}.tar"
     if checkpoint.exists():

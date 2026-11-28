@@ -1,0 +1,244 @@
+{
+  "contrato": "0.1.0",
+  "seletor": "dirts-expansao-direta-reuso/1.0.0",
+  "lote": "11",
+  "publicacao_base": "ef577158bc012d87784bbfab1b9ccb4ee80cf812",
+  "manifesto_base_sha256": "38156c385b0ee24915b230ffdb4439acb660467f147238492651c23b683456d1",
+  "manifestos_lotes_anteriores_sha256": {
+    "41a22e394de36512921bad82a4a28d029d8bb55f": "b82944a76add5bfcfa148d00f8af5ed0bf0a0b00a23e72b4fdf70865da9ed702",
+    "ba7f204693007f18db648fdf16e34f52c62397f7": "b886dd2e473b96aa3a35df166affb26a48de3860622bdd8778b3ff975ea8ae67",
+    "767f08b6dc2fe203d925bd9f97883028c3af551d": "0dffd291d16d20966f7cce60c87eea621c6d9cfe94757daf017d1fc346da19b8",
+    "9b309af2cd45780637db33f46e4859a2c7da7f16": "0dc5c26025f4a07fe593779f8a0cfffc109b8b3f35941be241c4009166bdf451",
+    "24df14fd8007f030bdcaaba18198030243e7af45": "12ea60e4226b457a2f985438f527a864dd76c76682802dcc4e8e275407d664c0",
+    "f1e6ccea4ce714084860438dfb24450475899957": "04c632571ebaf22c4045438db2d65ffeb17f94eb88349af35d377762aa34ce2b",
+    "bd22a9735ea5f424bec047d86cf602236507ba3b": "04e2f60e1ccb1aafe20f6566f05398d110b48d0c9a3fc1ea5fac8b0fb255f8d7",
+    "d75541d3dd14d47225465ab3fa063156c3fdbe15": "b83cd6945d1ba706df249470970a70cc565ed59aa19fa3639ebad3bd57c3bb93",
+    "0d09cf52f02a116dca7c37eb9bb9625b351c23ae": "b98a94fec3ddcf34c961326c44fb7d428493820a6aac8cf1a1da6dd31c78bbbb"
+  },
+  "ordem": "commit_order KAN-10, test_id crescente ordinal, score vazio em T1",
+  "politica": "uniao DIRTS com dependentes diretos de bytecode de Java de producao; sem filtro textual",
+  "fallback": "inventario integral em configuracao ou selecao indisponivel; recuperar estado do pai antes do fallback se viavel",
+  "ambiente": {
+    "imagem": "sha256:fad87a144128c905f9ba915f61c03abe436372c2c6e26a02a18984369c42a4ea",
+    "dirts_commit": "62efcec2f909f93fffdd4ae1da24b0aee1071749",
+    "imagem_dirts_local": "sha256:fad87a144128c905f9ba915f61c03abe436372c2c6e26a02a18984369c42a4ea"
+  },
+  "holdout": {
+    "posicao": 96,
+    "rotulos_lidos": false
+  },
+  "cobertura": {
+    "posicoes_delta": [
+      1,
+      2,
+      3
+    ],
+    "soma_com_base": 64,
+    "lacunas": 36
+  },
+  "execucao_fisica_de_testes": false,
+  "custo": "inicializacao atribuida ao primeiro alvo; selecao ate lista pronta; controles isolados fora do overhead",
+  "entradas_comuns_sha256": {
+    "1.parent": "03c5625c71a5a601661611a9e6fda7a58e5364bf0808fc3f07d9d38d25dda0b4",
+    "1.tar": "4e89aae29613b869701b42fb784822100da6b82c24d2339fc1631e643b9bcdfe",
+    "2.parent": "432c91fd165567cc4370da74b299d5a3b014827c2537aeedceff9ce89875d3af",
+    "2.tar": "5aa554fd9bbd085981befec1f0d0ae7d691e63834fcc68ff535fbd45726a23c4",
+    "3.parent": "6b43f8a45663a1d9485b85d5f7759abbdce505dab846b277315030daf3aed627",
+    "3.tar": "0e1b6ccc1d95f708dcee547c3ece6f26ebc19e5c55e312f1ecdfe201685ea7fb",
+    "562cc561dc9b6329eb005156cbe1608a6e3cc8d9.tar": "d977bd76327a3752d4aa8d7c25c13fe8861ea23cf631d31f0590708f562a22c1",
+    "766c028c96afbc831e842684c85e90fdad08722c.tar": "5aa554fd9bbd085981befec1f0d0ae7d691e63834fcc68ff535fbd45726a23c4",
+    "921c1b4e09ed7b6900ad7243cffb33b373980cc5.tar": "4e89aae29613b869701b42fb784822100da6b82c24d2339fc1631e643b9bcdfe",
+    "DescobertaT0.java": "7db0cb2c9fb4a1140ba0b38280dd03dcf5532cb1afd8129ce04d0cab6b69bb6c",
+    "image-id.txt": "bf24db7aac7d3e458ec3dfc00c3fce9cd157ff360c8650e641172a169296f6df",
+    "inicializacao.excludes": "821845745155432933077fa9c7f65aa4eff1fd04f39df7cf86316762fe383887",
+    "inicializacao.hashes": "529fee19f71d1240fbf30d7197dc37bb261d038bc996e978650ba7d5adcfa47d",
+    "inicializacao.log": "887fb2d8eebe45322b3be569915bcdf8c5aff9c09fc91b1f0b87410f02bfb86a",
+    "rodar.sh": "0fdc9535b52f58ca7f3419f1378aaa2bd765d438d1338d575ec420a0fae84956",
+    "tempos.csv": "1070ca673ea8dd02d886032fa1e7c0ab66243e98de6ab0cda698688c81230642"
+  },
+  "codigo_exportador_sha256_lf": "ab3dac8f49af57960ff2fd985595b0932fb74ab593d1b7b4d6c7c7bb7b2d59cd",
+  "revisoes": {
+    "posicao-001": {
+      "posicao": 1,
+      "sha": "921c1b4e09ed7b6900ad7243cffb33b373980cc5",
+      "pai": "562cc561dc9b6329eb005156cbe1608a6e3cc8d9",
+      "diff_nome_status": [
+        "M\tsrc/changes/changes.xml"
+      ],
+      "continuidade": "fallback",
+      "fallback": "diff_nao_suportado",
+      "controle": "fallback_integral",
+      "selos_estado_sha256": {
+        "pai": null,
+        "alvo": null
+      },
+      "classes_raiz": {
+        "dirts": null,
+        "t1": 227
+      },
+      "candidatos": 4649,
+      "dirts_puro": null,
+      "selecionados": 4649,
+      "sha256_conjuntos": {
+        "t0": "ba4e78318f97ddcea21a382998560d752b5f730f46aa9a10452c793a26bee002",
+        "t1": "ba4e78318f97ddcea21a382998560d752b5f730f46aa9a10452c793a26bee002",
+        "dirts": null
+      },
+      "selection_ns": 302915499602,
+      "tentativa_selection_ns": 302915499602,
+      "fases_ns_rc": {
+        "inicializacao": {
+          "ns": 205509176151,
+          "rc": 0
+        },
+        "arvore_fallback_1": {
+          "ns": 473176902,
+          "rc": 0
+        },
+        "inventario_jdeps_1": {
+          "ns": 96933146549,
+          "rc": 0
+        }
+      },
+      "entradas_sha256": {
+        "1/changed-prod.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1/changed-tests.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1/classes.txt": "8a79b9606101b26c71cbb46001fe8805caeba272a9d12b0589429f7c195d96db",
+        "1/continuidade": "f8057a78b3af83f1e8fb828323452f99da1f06971d4be411961c9f5b9a264504",
+        "1/controle.status": "afdf202c2d543a96bf63046c8f652cdc21338d81fc511b13f54cb3d5645baabd",
+        "1/dependencias.txt": "995c3c461c2299921280e7af10872ff74c092fa328d41819d404248ebdf1d8f0",
+        "1/descoberta.log": "e1bc5080bf688f2c6264dfb6f520d82e889c4a0bbfd9d5bf4ed687baf55b15b4",
+        "1/diff.txt": "b4649e7eef06c3189070d8dea17581edd86169aaa616fc6bec3f3c8c8dd9fc97",
+        "1/expanded-roots.txt": "8a79b9606101b26c71cbb46001fe8805caeba272a9d12b0589429f7c195d96db",
+        "1/fallback": "b5fc783ef778161c1e597e2e98ed3de9d704fde5a92895c8a81a7acc90e647d7",
+        "1/jdeps.txt": "8f4b3e6a680a0c13eed81b412daa9d5f1a107d10ce3ad5e897cb78708d1d2aad",
+        "1/metodos.tsv": "2e1b48bdf1e644e7c41fd9b8fa49d779d14550a6ed27032ae1a571948dbab2bd",
+        "1/sha": "432c91fd165567cc4370da74b299d5a3b014827c2537aeedceff9ce89875d3af",
+        "1/unsupported": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "posicao-002": {
+      "posicao": 2,
+      "sha": "766c028c96afbc831e842684c85e90fdad08722c",
+      "pai": "921c1b4e09ed7b6900ad7243cffb33b373980cc5",
+      "diff_nome_status": [
+        "M\tpom.xml"
+      ],
+      "continuidade": "fallback",
+      "fallback": "diff_nao_suportado",
+      "controle": "fallback_integral",
+      "selos_estado_sha256": {
+        "pai": null,
+        "alvo": null
+      },
+      "classes_raiz": {
+        "dirts": null,
+        "t1": 227
+      },
+      "candidatos": 4649,
+      "dirts_puro": null,
+      "selecionados": 4649,
+      "sha256_conjuntos": {
+        "t0": "ba4e78318f97ddcea21a382998560d752b5f730f46aa9a10452c793a26bee002",
+        "t1": "ba4e78318f97ddcea21a382998560d752b5f730f46aa9a10452c793a26bee002",
+        "dirts": null
+      },
+      "selection_ns": 59678366140,
+      "tentativa_selection_ns": 59678366140,
+      "fases_ns_rc": {
+        "arvore_fallback_2": {
+          "ns": 638693000,
+          "rc": 0
+        },
+        "inventario_jdeps_2": {
+          "ns": 59039673140,
+          "rc": 0
+        }
+      },
+      "entradas_sha256": {
+        "2/changed-prod.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "2/changed-tests.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "2/classes.txt": "8a79b9606101b26c71cbb46001fe8805caeba272a9d12b0589429f7c195d96db",
+        "2/continuidade": "f8057a78b3af83f1e8fb828323452f99da1f06971d4be411961c9f5b9a264504",
+        "2/controle.status": "afdf202c2d543a96bf63046c8f652cdc21338d81fc511b13f54cb3d5645baabd",
+        "2/dependencias.txt": "995c3c461c2299921280e7af10872ff74c092fa328d41819d404248ebdf1d8f0",
+        "2/descoberta.log": "642a4329a5478512085dd2d261a18e4eb195049d86660ffbc03f9b06f5fe1e67",
+        "2/diff.txt": "33d8e94a4b09a790e30815ea409b995d089f5201a3a787dcf27481cc693b3b6a",
+        "2/expanded-roots.txt": "8a79b9606101b26c71cbb46001fe8805caeba272a9d12b0589429f7c195d96db",
+        "2/fallback": "b5fc783ef778161c1e597e2e98ed3de9d704fde5a92895c8a81a7acc90e647d7",
+        "2/jdeps.txt": "8f4b3e6a680a0c13eed81b412daa9d5f1a107d10ce3ad5e897cb78708d1d2aad",
+        "2/metodos.tsv": "2e1b48bdf1e644e7c41fd9b8fa49d779d14550a6ed27032ae1a571948dbab2bd",
+        "2/sha": "6b43f8a45663a1d9485b85d5f7759abbdce505dab846b277315030daf3aed627",
+        "2/unsupported": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "posicao-003": {
+      "posicao": 3,
+      "sha": "71c905200de7d1d260a2a40a29d96c7e8a976a6e",
+      "pai": "766c028c96afbc831e842684c85e90fdad08722c",
+      "diff_nome_status": [
+        "M\tsrc/changes/changes.xml",
+        "M\tsrc/conf/spotbugs-exclude-filter.xml",
+        "M\tsrc/main/java/org/apache/commons/lang3/compare/ObjectToStringComparator.java",
+        "M\tsrc/test/java/org/apache/commons/lang3/compare/ObjectToStringComparatorTest.java"
+      ],
+      "continuidade": "fallback",
+      "fallback": "diff_nao_suportado",
+      "controle": "fallback_integral",
+      "selos_estado_sha256": {
+        "pai": null,
+        "alvo": null
+      },
+      "classes_raiz": {
+        "dirts": null,
+        "t1": 227
+      },
+      "candidatos": 4651,
+      "dirts_puro": null,
+      "selecionados": 4651,
+      "sha256_conjuntos": {
+        "t0": "c50a215cf55feedd62a9ebf7d8aa1ff3979cca5656cf05d6acf94d2d29df09e8",
+        "t1": "c50a215cf55feedd62a9ebf7d8aa1ff3979cca5656cf05d6acf94d2d29df09e8",
+        "dirts": null
+      },
+      "selection_ns": 55395146468,
+      "tentativa_selection_ns": 55395146468,
+      "fases_ns_rc": {
+        "arvore_fallback_3": {
+          "ns": 558141517,
+          "rc": 0
+        },
+        "inventario_jdeps_3": {
+          "ns": 54837004951,
+          "rc": 0
+        }
+      },
+      "entradas_sha256": {
+        "3/changed-prod.txt": "d09278f71de7df93c1a73e66d07b7b64e98dde1ec5adab03b56e82b925199525",
+        "3/changed-tests.txt": "d3ed9dad80c1aab28e7c2c7513aef5d3c9f5f62b11e0a58f8a8c4d134aff06fb",
+        "3/classes.txt": "8a79b9606101b26c71cbb46001fe8805caeba272a9d12b0589429f7c195d96db",
+        "3/continuidade": "f8057a78b3af83f1e8fb828323452f99da1f06971d4be411961c9f5b9a264504",
+        "3/controle.status": "afdf202c2d543a96bf63046c8f652cdc21338d81fc511b13f54cb3d5645baabd",
+        "3/dependencias.txt": "995c3c461c2299921280e7af10872ff74c092fa328d41819d404248ebdf1d8f0",
+        "3/descoberta.log": "d860bd0c0d5934704d71def5e19a0280e4d665a8f52d23f6371d3cf83b78ef84",
+        "3/diff.txt": "099e317e90d13ea9c8a094610c245d0e734cc58f5ad3d0f6f2d2313281f229dd",
+        "3/expanded-roots.txt": "8a79b9606101b26c71cbb46001fe8805caeba272a9d12b0589429f7c195d96db",
+        "3/fallback": "b5fc783ef778161c1e597e2e98ed3de9d704fde5a92895c8a81a7acc90e647d7",
+        "3/jdeps.txt": "8f4b3e6a680a0c13eed81b412daa9d5f1a107d10ce3ad5e897cb78708d1d2aad",
+        "3/metodos.tsv": "36079a382a8d97855b4a6a7356676fc68cf488ae782ef1f1fda551712b2203b7",
+        "3/sha": "17469de2e2d4d8a853013a6d6d2da3a7fd3c465ef0dd851e681712aa753f51d4",
+        "3/unsupported": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "saidas_sha256": {
+    "cobertura.csv": "0d8170df85a17350f349dd8f4bedcbe3e7343a32d0ca5c53d9f2a1b51320ca33",
+    "disponibilidade.csv": "939d2039bde566fa4ad52f74cd621d59938686dbe549641e870f4a6d1a0c39fe",
+    "overhead.csv": "5f44cba22ba6e54a07331e320ba7c5089cc9492cf24d3aeb9cf63847214ef33e",
+    "rankings.csv": "b639bed88cb58bb5b29460b9954872b5150ae7f0ab2279e719579aecea084fa0",
+    "rotas.csv": "ec5b3f02039038ce74eba38edf101a3ea5d1cb6c9c5daec5417a323f817038b0",
+    "selection.csv": "7650b0fec43db004fc005cd5f9a6a1041fd1ccec7e0c847518f6683a9626ef53"
+  },
+  "indisponibilidades_da_coleta": {},
+  "validacao": "reproducao isolada no piloto; controle sem diff por ancora e selo por alvo na serie"
+}
