@@ -1,0 +1,58 @@
+{
+  "events": 153196,
+  "xml_cases": 51172,
+  "xml_outcomes": {
+    "pass": 51166,
+    "skip": 6
+  },
+  "matched_cases": 51172,
+  "matched_outcomes": {
+    "pass": 51166,
+    "skip": 6
+  },
+  "methods_with_start": 415,
+  "methods_with_duration": 412,
+  "matched_method_duration_ns": 77891913680,
+  "methods_skip_only_without_start": 1,
+  "gaps": {},
+  "unmatched_xml_by_class": {},
+  "clock": {
+    "plan_origin_lower_ns": 78390554481,
+    "plan_origin_upper_ns": 78409969222,
+    "plan_origin_interval_width_ns": 19414741,
+    "prepare_ms": 72240,
+    "runner_ms": 90140,
+    "reports_ms": 100,
+    "wall_ms": 162480
+  },
+  "sha256": {
+    "eventos.tsv": "cf6931c9b1fe02deaaea82ae4652fc3adf23df3253f8cf0de527b6b730d81a28",
+    "eventos.tsv.clock.tsv": "cced1a988a5e5a36ee542367e325a608c3532ffe71f569c9ae48101b37ec63d4",
+    "marcos.tsv": "38abfc96304df29c8570119466999ec9ae5c939cb14e093276fbafbe3ef8c208",
+    "surefire-reports/org.apache.commons.lang3.EnumUtilsTest.txt": "a98f0f418f5c01af954fae6a656b02d304554934e806f9a3f038604b30f9072d",
+    "surefire-reports/org.apache.commons.lang3.JavaVersionTest.txt": "dd5117c0a160b8c92737506964f79881bb6d92147874671a91e86378fa546f91",
+    "surefire-reports/org.apache.commons.lang3.LocaleUtilsTest.txt": "7777080e37ad38d9792accc808339cf0215d68174912a0971eb0f5f610515ea5",
+    "surefire-reports/org.apache.commons.lang3.reflect.FieldUtilsTest.txt": "3a6d046ba25e5e9719ef193e65b69008c7d34e448c61ecaeaab1d58b89b844e3",
+    "surefire-reports/org.apache.commons.lang3.StringUtilsTest.txt": "3a01de281e1c64b1ccb9f5f4db60a0cb3eb827d90d7b2cdb63213395fc86447d",
+    "surefire-reports/org.apache.commons.lang3.SystemPropertiesTest.txt": "f9926aac68418300a188c9439bc224303d1167002365f63b7fd4329bf68b29cc",
+    "surefire-reports/org.apache.commons.lang3.SystemUtilsTest.txt": "ce23a4c5e62feb87def439193369928879bbc603bf77a3a7e29c1b9bd7b5cb36",
+    "surefire-reports/org.apache.commons.lang3.time.FastDateParser_TimeZoneStrategyTest.txt": "cd7d52c756a3385138a02b820fb3523aed3ff93cd0194be8f16b71775921de66",
+    "surefire-reports/org.apache.commons.lang3.time.FastDateParserTest.txt": "06923dc7dc65607a13154a3f3b1ed71e14193a261cafc48b4be264625b88afa7",
+    "surefire-reports/TEST-org.apache.commons.lang3.EnumUtilsTest.xml": "1bd4a8ae69d42ea82db92fc4d26b3b4687593931e53de7f92226a82d3e1c97da",
+    "surefire-reports/TEST-org.apache.commons.lang3.JavaVersionTest.xml": "24481b82c9d54d904427cdef6913eb6d697223c83d85861459ddf0e3dc77eacb",
+    "surefire-reports/TEST-org.apache.commons.lang3.LocaleUtilsTest.xml": "612756db034041eafcba99c43d137e20dd438bbb60a2e03cf98dbe480efb19a2",
+    "surefire-reports/TEST-org.apache.commons.lang3.reflect.FieldUtilsTest.xml": "1cd4588ea2c122f79359e32b52f7e5c9825820a7f80eb2920ecfaa7547f5cf03",
+    "surefire-reports/TEST-org.apache.commons.lang3.StringUtilsTest.xml": "69f9000ee02ecd6a3cf47a8326926f0adeac90bf3e3c6bc8a498c0a6c7183118",
+    "surefire-reports/TEST-org.apache.commons.lang3.SystemPropertiesTest.xml": "6c7dfdb5fef64893055c7b58f3ae7e330394c4c7cd1ad85cfab0d699575e4066",
+    "surefire-reports/TEST-org.apache.commons.lang3.SystemUtilsTest.xml": "c99d8e78630beb70933a11bead30c80333508cb50cf800c8c9ddac0f37c13abc",
+    "surefire-reports/TEST-org.apache.commons.lang3.time.FastDateParser_TimeZoneStrategyTest.xml": "29054a4001d9ed89bbae5765a142bb4fed2e60b2804df6957233f5e82ccb64c0",
+    "surefire-reports/TEST-org.apache.commons.lang3.time.FastDateParserTest.xml": "b7fb7c2cf46db528ff4f21489b7985c49414e753231e7667bbddd539fc414f41"
+  },
+  "maven_totals": {
+    "tests": 51172,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6
+  },
+  "maven_log_sha256": "c5111ed1b539609fc20373e4bbda3f87b86e6654ad732f619625aa042c05b07f"
+}
