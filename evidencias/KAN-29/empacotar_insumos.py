@@ -52,7 +52,9 @@ def package_t0_window(t0_dir: Path, out_dir: Path) -> Path:
             rel = path.relative_to(out_dir).as_posix()
             durable_hashes[rel] = sha256_file(path)
 
-    (out_dir / ".gitattributes").write_bytes(b"*.json -text\n*.csv -text\n*.gz binary\n")
+    (out_dir / ".gitattributes").write_bytes(
+        b"*.json -text whitespace=cr-at-eol\n*.csv -text whitespace=cr-at-eol\n*.gz binary\n"
+    )
 
     manifest = {
         "ticket": "KAN-29",
