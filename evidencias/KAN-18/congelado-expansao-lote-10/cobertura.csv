@@ -1,0 +1,4 @@
+"posicao","sha","pai","particao","holdout","estado_selecao","continuidade","candidatos","dirts","selecionados","fallback"
+"97","3d673ad82c2cdc67c12cc517a4f334fd84fe2e3b","5454931eb735deb59e9b671fd8a14cd4c14d8272","avaliacao","false","congelado","incremental","4663","0","112","false"
+"98","ffc86e432bba72d9d54f09dd3f74b6cdb3c9198d","3d673ad82c2cdc67c12cc517a4f334fd84fe2e3b","avaliacao","false","congelado","fallback","4663","","4663","true"
+"99","626e7e93aea200e6910be5597ac30de602649745","ffc86e432bba72d9d54f09dd3f74b6cdb3c9198d","avaliacao","false","congelado","fallback","4663","","4663","true"
