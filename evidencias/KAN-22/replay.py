@@ -175,13 +175,14 @@ def replay(commits, labeled, availability, features, costs, reference, cadence=1
             windows.append(window)
             if len(eligible) < KNN['n_neighbors']:
                 window['status'] = 'insufficient_labels'
-            elif rf_strategy == 'ponderacao' and len({
-                    float(row['target_synthetic']) > 0 for row in eligible}) < 2:
-                window['status'] = 'insufficient_labels_for_weighting'
             elif len(eligible) == previous_count:
                 window['status'] = 'no_new_labels'
             else:
                 models = make_models()
+                if rf_strategy == 'ponderacao' and len({
+                        float(row['target_synthetic']) > 0 for row in eligible}) < 2:
+                    del models['T3']
+                    window['scenario_gaps'] = {'T3': 'insufficient_labels_for_weighting'}
                 fit_ns = {}
                 for scenario, model in models.items():
                     rows = eligible
@@ -217,6 +218,9 @@ def replay(commits, labeled, availability, features, costs, reference, cadence=1
             entry['status'] = 'no_model'
         else:
             entry['status'] = 'ranked'
+            if 'scenario_gaps' in active:
+                entry['status'] = 'partially_ranked'
+                entry['scenario_gaps'] = active['scenario_gaps']
             entry['inference_ns'] = {}
             source = f'{reference}#{active["id"]}'
             first_use = active['first_ranked_sha'] is None

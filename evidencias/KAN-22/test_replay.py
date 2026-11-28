@@ -101,24 +101,41 @@ class ExpandingWindowTest(unittest.TestCase):
             def predict(self, x):
                 return [0.0] * len(x)
 
-        ranks, _, windows, coverage, _ = self.result(
+        ranks, overhead, windows, coverage, _ = self.result(
             rf_strategy='ponderacao',
             make_models=lambda: {scenario: Model(scenario) for scenario in fits},
         )
         self.assertEqual([w['status'] for w in windows],
-                         ['insufficient_labels_for_weighting', 'fit', 'fit', 'fit',
-                          'no_new_labels'])
-        self.assertEqual(coverage[10]['status'], 'no_model')
-        self.assertEqual(len(fits['T2']), 3)
+                         ['fit', 'fit', 'fit', 'fit', 'no_new_labels'])
+        gaps = {'T3': 'insufficient_labels_for_weighting'}
+        self.assertEqual(windows[0]['scenario_gaps'], gaps)
+        self.assertEqual(set(windows[0]['models']), {'T2'})
+        for position in (11, 12):
+            self.assertEqual(coverage[position - 1]['status'], 'partially_ranked')
+            self.assertEqual(coverage[position - 1]['scenario_gaps'], gaps)
+            self.assertEqual({r[1] for r in ranks if r[0] == sha(position)}, {'T2'})
+            self.assertEqual({r[1] for r in overhead if r[0] == sha(position)}, {'T2'})
+        self.assertEqual(len(fits['T2']), 4)
+        self.assertEqual(fits['T2'][0][1:], ([0.0] * 15, {}))
         self.assertEqual(len(fits['T3']), 3)
         for index, (count, ratio) in enumerate([(15, 1.0), (30, 0.5), (45, 1 / 3)]):
-            x_knn, y_knn, knn_kwargs = fits['T2'][index]
+            x_knn, y_knn, knn_kwargs = fits['T2'][index + 1]
             x_rf, y_rf, rf_kwargs = fits['T3'][index]
             self.assertCountEqual(list(zip(x_knn, y_knn)), list(zip(x_rf, y_rf)))
             self.assertEqual(knn_kwargs, {})
             self.assertEqual(y_rf, [0.0] * 15 + [1.0] * count)
             self.assertEqual(rf_kwargs, {'sample_weight': [1.0] * 15 + [ratio] * count})
             self.assertEqual(windows[index + 1]['rf_weighting']['peso_positivo'], ratio)
+        weighted_knn_fits = fits['T2'].copy()
+        fits['T2'].clear()
+        fits['T3'].clear()
+        baseline, _, _, _, _ = self.result(
+            make_models=lambda: {scenario: Model(scenario) for scenario in fits},
+        )
+        self.assertEqual(weighted_knn_fits, fits['T2'])
+        self.assertEqual([r for r in ranks if r[1] == 'T2'],
+                         [r for r in baseline if r[1] == 'T2'])
+
         for position in (21, 31, 42):
             for scenario in ('T2', 'T3'):
                 self.assertEqual({r[2] for r in ranks if r[:2] == (sha(position), scenario)},
