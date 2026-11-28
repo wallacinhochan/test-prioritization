@@ -8,6 +8,25 @@ import piloto
 
 
 class PilotoTest(unittest.TestCase):
+    def test_versioned_config_weights_only_positive_random_forest_examples(self):
+        config = piloto.BASE / 'configuracoes' / 'KAN-34-proxima-rodada.json'
+        policy, source = piloto.load_training_config(config)
+        weights, application = piloto.random_forest_weights(
+            [0.0, 0.0, 0.25], policy['RandomForest']['balanceamento'])
+        self.assertEqual(weights, [1.0, 1.0, 2.0])
+        self.assertEqual(application['peso_positivo'], 2.0)
+        self.assertEqual(policy['KNN']['balanceamento'], 'nenhum')
+        self.assertEqual(source['fonte'],
+                         'evidencias/MUTACAO/modelos/configuracoes/KAN-34-proxima-rodada.json')
+
+    def test_historical_default_remains_unweighted(self):
+        policy, source = piloto.load_training_config()
+        weights, application = piloto.random_forest_weights(
+            [0.0, 0.5], policy['RandomForest']['balanceamento'])
+        self.assertIsNone(weights)
+        self.assertEqual(application, {'estrategia': 'baseline'})
+        self.assertEqual(source, {'fonte': 'padrao_historico'})
+
     def test_denominator_excludes_unknowns_and_absences(self):
         mutations = ['a', 'b', 'c', 'd']
         labels = {('a', 'x'): 'induced_failure', ('b', 'x'): 'pass',

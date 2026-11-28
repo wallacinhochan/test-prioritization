@@ -1,0 +1,11 @@
+{
+  "versao": 1,
+  "RandomForest": {
+    "balanceamento": "ponderacao",
+    "peso_positivo": "zeros/positivos_da_janela_de_treino",
+    "escopo": "somente_treino"
+  },
+  "KNN": {
+    "balanceamento": "nenhum"
+  }
+}
