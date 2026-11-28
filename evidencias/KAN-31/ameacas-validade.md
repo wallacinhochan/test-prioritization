@@ -13,6 +13,10 @@ Registro provisório. As medidas abaixo distinguem controles observados de verif
 | Externa · um projeto e um ambiente de coleta | Apache Commons Lang, Maven/Surefire, configuração do runner e perfil de mudanças condicionam os resultados. Mutantes são evidência auxiliar. | Delimitar projeto, período, ambiente, suíte, regime e origem dos rótulos. Restringir conclusões à população observada. Generalização para outros projetos ou CI requer replicação. [KAN-31](https://cin-team-test-prioritization.atlassian.net/browse/KAN-31) |
 
 
+## Implicações da campanha ampliada
+
+A campanha ponderada inclui 49 T0 primários sem falhas naturais. As três lacunas de custo de seleção reduzem a cobertura comum a 46 SHAs por corte. Registrar o custo antes de ampliar comparações operacionais. Preservar a associação por SHA e separar fallback, custo medido e corrida incompleta. A RF ponderada da campanha e o baseline congelado da posição 50 pertencem a populações de análise distintas. O corte técnico posterior permite replay retrospectivo, enquanto a análise histórica exige publicação e decisão comprovadas. [Síntese e lacunas](../KAN-30/campanha-lote-10.md)
+
 ## Implicações da janela atual
 
 Nos 6 SHAs pareados em 58–63, o oráculo T0 contém zero falhas naturais. O resultado permite comparar redução e progresso dos prefixos e deixa a avaliação de retenção e antecipação de falhas em aberto. A primeira inicialização DIRTS e o fallback justificam mostrar os resultados por SHA. A validação física em 50 localizou diferenças de ordem, JaCoCo, overhead de framework e tempos nos cortes. Essas diferenças limitam a interpretação de ganhos pequenos de tempo no replay serial. [Análise parcial](../KAN-30/analise-provisoria.md) · [Validação KAN-28](../KAN-28/README.md)

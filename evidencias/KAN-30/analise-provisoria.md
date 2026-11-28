@@ -2,6 +2,8 @@
 
 A unidade é o método de teste do Apache Commons Lang. Cada comparação usa a mesma revisão. T0 executa a suíte completa. T1 seleciona e usa a ordem de referência congelada. T2 (KNN) e T3 (Random Forest) reordenam a população comum de T1. A expansão direta é a variante experimental do DIRTS, sujeita à decisão do protocolo principal. [Critérios KAN-30](https://cin-team-test-prioritization.atlassian.net/browse/KAN-30) · [Inventário das fontes](../KAN-32/relatorio-provisorio.md)
 
+A campanha ponderada do lote 10 está na [síntese ampliada](campanha-lote-10.md). As tabelas de 58–63 abaixo representam a fotografia anterior, com parâmetros próprios.
+
 ## RQ1 — Custo, redução e detecção
 
 O piloto 49–50 registrou 667,540 s para T0 e 467,370 s para DIRTS expandido, diferença de 200,170 s (30,0%) no intervalo daquele piloto. O custo expandido inclui inicialização de 118,754 s. Na posição 50, selecionaram-se 72 de 4.657 métodos com DIRTS puro e 416 com expansão. Falta uma medição física completa do DIRTS puro no trecho. No replay de mutantes de 26 e 50, T0 e expansão observaram os sete detectáveis, e DIRTS puro observou seis. O oitavo mutante, na posição 50, ficou indeterminado. A decisão local de levar a expansão ao congelamento baseou-se nesses dados. 670381c, veredito (`670381c:evidencias/KAN-18/veredito-operacional.md`)
