@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAN-33 · Seleção e priorização de testes</title>
+<style>
+:root{font-family:system-ui,Segoe UI,sans-serif;color:#182c32;background:#e9eeeb;--accent:#126d60;--muted:#465c62;--line:#c5d3ce;--paper:#f9fcf9}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1150px;margin:26px auto 0;padding:0 20px}
+.slide{padding:clamp(26px,5.5vw,70px);min-height:min(65vw,620px);background:var(--paper);border-top:7px solid var(--accent);display:flex;flex-direction:column;justify-content:center;margin-bottom:20px}
+.slide[hidden]{display:none}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(44px,7.2vw,94px);line-height:1;letter-spacing:-.065em;max-width:12ch}
+h2{font-size:clamp(30px,4.4vw,56px);line-height:1.06;letter-spacing:-.045em;max-width:24ch;margin-bottom:.55em}
+h3{font-size:clamp(18px,2.1vw,26px)}
+p,li,dd{font-size:clamp(16px,2vw,24px);line-height:1.38}
+p+p{margin-top:.65em}
+a{color:#075d51;text-underline-offset:.22em}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #a2450c;outline-offset:4px}
+.cover{background:#193d3b;color:#f5fff6;border-color:#71caaa}
+.cover p{margin-top:22px;color:#c4e1d5}
+.cover a{color:#b7f2da}
+.kicker{font-weight:750;font-size:16px;margin:0 0 16px;color:var(--accent)}
+.cover .kicker{color:#b7f2da}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(20px,4vw,56px);align-items:start}
+.case{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;border-block:1px solid var(--line);padding:15px 0}
+dt{font-size:clamp(18px,2vw,23px);font-weight:800;color:var(--accent)}
+dd{margin:0}
+.big{font-size:clamp(50px,8vw,100px);line-height:1;color:var(--accent);font-weight:800;letter-spacing:-.065em}
+.note,.sources,figcaption{font-size:clamp(14px,1.45vw,17px);line-height:1.45;color:var(--muted)}
+.sources{margin-top:24px}
+.fig-title{font-weight:750;margin-bottom:8px}
+.bars{display:grid;gap:12px;margin:10px 0 14px}
+.bar strong{display:block;font-size:clamp(15px,1.7vw,20px);margin-bottom:4px}
+.track{height:14px;background:#dce7e1}
+.fill{display:block;height:100%;width:var(--value);background:var(--accent)}
+.budget{border-collapse:collapse;width:100%;max-width:650px;margin:5px 0 12px;font-size:clamp(15px,1.9vw,22px)}
+.budget :is(th,td){border-bottom:1px solid var(--line);padding:.39em .28em;text-align:center}
+.budget th:first-child{text-align:left}
+ul{padding-left:1.25em;margin:0}
+li+li{margin-top:.35em}
+nav{max-width:1110px;margin:0 auto 19px;padding:0 6px;display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+button,select{font:inherit;padding:8px 12px;color:#183632;background:var(--paper);border:1px solid #597770;border-radius:4px}
+button:disabled{opacity:.48}
+select{max-width:100%}
+#counter{font-variant-numeric:tabular-nums;min-width:3.5em;text-align:center}
+@media(max-width:660px){main{margin-top:10px;padding:0 10px}.grid{grid-template-columns:1fr;gap:18px}.slide{min-height:0}.sources{margin-top:16px}}
+@media print{@page{size:landscape;margin:0}body{background:white}main{max-width:none;margin:0;padding:0}nav{display:none}.slide,.slide[hidden]{display:flex;min-height:100vh;margin:0;break-after:page;print-color-adjust:exact}.slide:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<main aria-label="Apresentação KAN-33">
+<section class="slide cover" id="abertura" aria-labelledby="titulo">
+<p class="kicker">KAN-33 · Lote 10 · Material para revisão</p>
+<h1 id="titulo">Seleção e priorização de testes</h1>
+<p>Apache Commons Lang. Custo operacional, progresso sob orçamento e limites da evidência de detecção.</p>
+<p class="sources"><a href="revisao-apresentacao.md">Registro de parecer por versão</a></p>
+</section>
+<section class="slide" id="desenho" aria-labelledby="titulo-desenho">
+<h2 id="titulo-desenho">Seleção define a suíte. O ranking muda a ordem.</h2>
+<div class="grid">
+<div><p>Medimos por método de teste e comparamos condições no mesmo SHA.</p><p>O DIRTS com expansão direta define a população comum de T1–T3. Quando a seleção exige fallback de segurança, a suíte integral é preservada.</p></div>
+<dl class="case">
+<dt>T0</dt><dd>Suíte completa e oráculo natural</dd>
+<dt>T1</dt><dd>Seleção na ordem de referência</dd>
+<dt>T2</dt><dd>Mesma seleção, ordenada por KNN</dd>
+<dt>T3</dt><dd>Mesma seleção, ordenada por RF ponderada</dd>
+</dl>
+</div>
+<p class="sources">Na validação 50, T3 conserva o baseline congelado. <a href="../KAN-29/campanha-lote-10.md">Desenho da campanha</a></p>
+</section>
+<section class="slide" id="rq1" aria-labelledby="titulo-rq1">
+<p class="kicker">RQ1 · Redução e tempo total</p>
+<h2 id="titulo-rq1">A suíte diminuiu em 18 de 49 revisões</h2>
+<div class="grid">
+<figure>
+<p class="fig-title">Proporção das revisões em cada comparação</p>
+<div class="bars">
+<div class="bar"><strong>Suíte menor · 18/49 (36,7%)</strong><div class="track" aria-hidden="true"><span class="fill" style="--value:36.735%"></span></div></div>
+<div class="bar"><strong>Estimativa menor · 15/46 (32,6%)</strong><div class="track" aria-hidden="true"><span class="fill" style="--value:32.609%"></span></div></div>
+</div>
+<figcaption>Os mesmos 15 pares ficaram abaixo de T0 em cada cenário T1–T3.</figcaption>
+</figure>
+<div><p>T0 usa tempo de parede observado. T1–T3 usam estimativa serial com preparo Modelo B.</p><p>A diferença mediana foi de +3,02% a +3,07%, conforme o cenário. Treino é registrado à parte.</p></div>
+</div>
+<p class="sources"><a href="../KAN-30/campanha-lote-10.md#replay-técnico">Síntese RQ1 e trilha por SHA</a></p>
+</section>
+<section class="slide" id="rq2" aria-labelledby="titulo-rq2">
+<p class="kicker">RQ2 · Progresso sob orçamento</p>
+<h2 id="titulo-rq2">Cada corte técnico cobre 46 de 49 SHAs primários</h2>
+<div class="grid">
+<figure>
+<p class="fig-title">SHAs com ao menos um método concluído</p>
+<table class="budget">
+<thead><tr><th scope="col">Orçamento</th><th scope="col">T0</th><th scope="col">T1</th><th scope="col">T2</th><th scope="col">T3</th></tr></thead>
+<tbody>
+<tr><th scope="row">25%</th><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">50%</th><td>46</td><td>33</td><td>33</td><td>33</td></tr>
+<tr><th scope="row">75%</th><td>46</td><td>40</td><td>40</td><td>40</td></tr>
+</tbody>
+</table>
+<figcaption>Denominador de 46 SHAs na interseção dos quatro cenários em cada corte.</figcaption>
+</figure>
+<div>
+<p>Na validação, a cobertura conjunta é <strong>1/5</strong> em cada corte, somente a revisão 50.</p>
+<p>As posições 64, 75 e 100 carecem de custo medido de seleção.</p>
+</div>
+</div>
+<p class="sources"><a href="../KAN-29/resultado-campanha-lote-10.json">Manifesto de cobertura</a></p>
+</section>
+<section class="slide" id="falhas" aria-labelledby="titulo-falhas">
+<h2 id="titulo-falhas">Nenhuma falha natural nos 49 T0 primários</h2>
+<div class="grid">
+<figure>
+<p class="fig-title">Cobertura comum por orçamento</p>
+<div class="bars">
+<div class="bar"><strong>Técnico · primário 46/49</strong><div class="track" aria-hidden="true"><span class="fill" style="--value:93.878%"></span></div></div>
+<div class="bar"><strong>Técnico · validação 1/5</strong><div class="track" aria-hidden="true"><span class="fill" style="--value:20%"></span></div></div>
+<div class="bar"><strong>Histórico · 0/49 primários e 0/5 de validação</strong><div class="track" aria-hidden="true"></div></div>
+</div>
+<figcaption>54 publicações retrospectivas de T0 comprovadas. Nenhum corte histórico de decisão comprovado por SHA.</figcaption>
+</figure>
+<div>
+<p>Nos cortes válidos, houve zero detecções. A proporção é indefinida e a primeira falha ficou como não observada.</p>
+<p>APFDc indefinido nos 49 SHAs primários, por ausência de falhas na seleção compartilhada.</p>
+</div>
+</div>
+<p class="sources"><a href="../KAN-30/campanha-lote-10.md#replay-técnico">Detecção e APFDc</a> · <a href="../KAN-29/auditoria-disponibilidade-historica.md">Auditoria histórica</a></p>
+</section>
+<section class="slide" id="mutantes" aria-labelledby="titulo-mutantes">
+<p class="kicker">Replay sintético histórico</p>
+<h2 id="titulo-mutantes">O T1 histórico preservou todos os mutantes detectados por T0</h2>
+<div class="grid">
+<figure><div class="big">18/18</div><figcaption>Preservados entre os mutantes detectados pelo T0 histórico.</figcaption></figure>
+<div><p>Foram avaliados 20 mutantes em cinco revisões. Dois ficaram indeterminados, nas posições 50 e 96.</p><p>A posição 96 integrou a avaliação histórica após congelamento e está reservada na campanha primária atual.</p></div>
+</div>
+<p class="sources"><a href="../MUTACAO/t1/README.md">Fonte do replay sintético histórico</a></p>
+</section>
+<section class="slide" id="parecer" aria-labelledby="titulo-parecer">
+<h2 id="titulo-parecer">O que o grupo precisa conferir para emitir parecer</h2>
+<ul>
+<li>Conferir denominadores, modalidade de tempo, custos de seleção pendentes e cobertura por SHA.</li>
+<li>Validar a interpretação de zero falhas naturais, APFDc indefinido e cortes históricos ausentes.</li>
+<li>Conferir o denominador dos mutantes e a reserva da posição 96 nesta rodada.</li>
+<li>Registrar a versão revisada, as correções e o parecer. O fechamento do inventário e a revisão científica seguem pendentes.</li>
+</ul>
+<p class="sources"><a href="revisao-apresentacao.md">Registro de revisão</a> · <a href="../KAN-31/ameacas-validade.md">Ameaças à validade</a> · <a href="../KAN-32/relatorio-provisorio.md">Relatório científico</a></p>
+</section>
+</main>
+<nav id="navigation" aria-label="Navegação dos slides" hidden>
+<button id="previous" type="button" aria-label="Slide anterior">Anterior</button>
+<span id="counter" aria-live="polite"></span>
+<select id="topics" aria-label="Ir para slide"></select>
+<button id="next" type="button" aria-label="Próximo slide">Próximo</button>
+</nav>
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const previous = document.getElementById('previous');
+const next = document.getElementById('next');
+const topics = document.getElementById('topics');
+const counter = document.getElementById('counter');
+let current = 0;
+for (const slide of slides) {
+  topics.add(new Option(slide.querySelector('h1,h2').textContent, slide.id));
+}
+function display() {
+  const target = slides.findIndex(slide => '#' + slide.id === location.hash);
+  current = Math.max(0, target);
+  slides.forEach((slide, index) => { slide.hidden = index !== current; });
+  previous.disabled = current === 0;
+  next.disabled = current === slides.length - 1;
+  topics.selectedIndex = current;
+  counter.textContent = (current + 1) + ' / ' + slides.length;
+}
+function go(index) {
+  if (index >= 0 && index < slides.length) location.hash = slides[index].id;
+}
+previous.addEventListener('click', () => go(current - 1));
+next.addEventListener('click', () => go(current + 1));
+topics.addEventListener('change', () => go(topics.selectedIndex));
+window.addEventListener('hashchange', display);
+window.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
+      event.target.closest('a,button,select,input,textarea')) return;
+  const destination = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: slides.length - 1}[event.key];
+  if (destination !== undefined) {
+    event.preventDefault();
+    go(destination);
+  }
+});
+display();
+document.getElementById('navigation').hidden = false;
+</script>
+</body>
+</html>

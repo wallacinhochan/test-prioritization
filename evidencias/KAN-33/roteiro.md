@@ -22,4 +22,6 @@ O roteiro prepara a revisão com o grupo. As conclusões públicas dependem da a
 
 ## Revisão pelo grupo
 
+[Slides navegáveis](apresentacao.html) · [Registro de parecer por versão](revisao-apresentacao.md)
+
 Compartilhar a revisão Git do roteiro e, quando integrados, o manifesto KAN-29, as tabelas, os gráficos e as respostas. Pedir aos participantes que confiram a distinção entre seleção e ordenação, origem dos rótulos, critérios de comparação, denominadores e correspondência de cada conclusão com sua figura. Registrar participantes, data, versão revisada, comentários, ajustes e aceite explícito no registro da revisão. A revisão permanece pendente.
