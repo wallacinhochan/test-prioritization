@@ -473,12 +473,62 @@ def load_t1_inventory_delta(ref, commits, baseline):
             if (sorted(p for p, _ in rows) != list(range(1, count + 1))
                     or len({t for _, t in rows}) != count):
                 raise ValueError(f"Ranking T1 incompleto ou duplicado: {bundle} {sha}")
+        overhead = git_show(ref, f"{bundle}/overhead.csv", hashes["overhead.csv"])
+        costs = {}
+        for row in csv.DictReader(overhead.decode("utf-8-sig").splitlines()):
+            sha = row["commit_sha"]
+            if (row["scenario"] != "T1" or row["phase"] != "selection"
+                    or sha not in expected or sha in costs):
+                raise ValueError(f"Custo T1 incompatível com o manifesto: {bundle}")
+            costs[sha] = {"status": row["measurement_status"],
+                          "duration_ms": kan23_simular.ms(row["duration_ms"]),
+                          "source_ref": row["source_ref"]}
         name = bundle.rsplit("/", 1)[-1]
         sources[name] = {"commit": ref, "source_ref": f"{bundle}/manifesto.json",
                          "manifest_sha256": digest(raw), "ranking_sha256": hashes["rankings.csv"],
+                         "overhead_sha256": hashes["overhead.csv"], "selection_costs": costs,
                          "positions": sorted(positions)}
         by_pos.update(dict.fromkeys(positions, name))
     return sources, by_pos
+
+
+def inventory_details(sha, scope, t0, ranks, rank_coverage, costs, delta_source, incidents, cuts):
+    scenarios = {}
+    for sc in ("T0", "T1", "T2", "T3"):
+        if scope == "reserved":
+            scenarios[sc] = dict.fromkeys(("ranking", "cost", "execution"), "reserved_current_round")
+            continue
+        if sc == "T0":
+            reasons = {"complete": "observed_complete",
+                       "incomplete": incidents[-1].get("kind", "interrupted") if incidents else "reconciliation_incomplete",
+                       "missing": "no_t0_attempt"}
+            scenarios[sc] = {"ranking": "observed_t0_order" if t0 == "complete" else "t0_order_unavailable",
+                             "cost": "wall_time_measured" if t0 == "complete" else "t0_wall_unavailable",
+                             "execution": reasons[t0]}
+            continue
+        rank_gap = rank_coverage.get("scenario_gaps", {}).get(sc)
+        ranking = ("present" if (sha, sc) in ranks or sc == "T1" and delta_source else
+                   rank_gap or ("outside_model_evaluation_scope" if scope == "inventory_only" and sc != "T1"
+                                else "no_frozen_t1_ranking" if sc == "T1"
+                                else rank_coverage.get("status") or "model_ranking_unavailable"))
+        required = ("selection",) if sc == "T1" else ("selection", "features", "inference")
+        phases = {}
+        for phase in required:
+            cost = costs.get((sha, sc, phase), {})
+            if delta_source and sc == "T1":
+                cost = delta_source.get("selection_costs", {}).get(sha, {})
+            phases[phase] = cost or {"status": "outside_model_evaluation_scope"
+                                     if scope == "inventory_only" and sc != "T1" else "missing_measurement"}
+        execution = ("outside_primary_and_validation" if scope == "inventory_only" else
+                     "current_t0_unavailable" if t0 != "complete" else
+                     "ranking_unavailable" if ranking != "present" else
+                     "cost_unavailable" if any(c["status"] != "measured" for c in phases.values()) else
+                     "replay_input_available")
+        budgets = {str(c["percent"]): c["status"] if not c["gap"] else c["gap"]["reason"]
+                   for c in cuts if c["scenario"] == sc}
+        scenarios[sc] = {"ranking": ranking, "cost": phases, "execution": execution,
+                         "budget_status": budgets}
+    return scenarios
 
 
 def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, historical,
@@ -609,10 +659,17 @@ def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, hi
                 raise ValueError(f"Checkpoint T0 incompatível com auditoria: {package} posição {pos}")
             incidents_by_pos[pos].append({"package": package, **active, "status": "interrupted"})
     inventory = []
+    technical_cuts = {r["position"]: r["cuts"] or ()
+                      for block in blocks["technical"].values() for r in block["revisions"]}
+    costs = {(sha, sc, phase): {"status": status, "duration_ms": kan23_simular.ms(value),
+                               "source_ref": source}
+             for sha, sc, phase, status, value, source in t123.get("overhead_rows", ())}
     for pos, sha in sorted(commits.items()):
         if pos == HOLDOUT:
             inventory.append({"position": pos, "commit_sha": sha, "scope": "reserved",
-                              "scenarios": dict.fromkeys(scenarios, "excluded_current_round")})
+                              "scenarios": dict.fromkeys(scenarios, "excluded_current_round"),
+                              "scenario_details": inventory_details(sha, "reserved", "missing",
+                                                                     ranks, {}, costs, None, [], ())})
             continue
         t0 = ("complete" if pos in entries and campaign_complete(entries[pos], runs[pos]) else
               "incomplete" if pos in entries or incidents_by_pos[pos] else "missing")
@@ -622,6 +679,10 @@ def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, hi
                                                                             sc == "T1" and pos in delta_positions)
                                                      else "ranking_missing" for sc in scenarios[1:]}},
                           "t1_inventory_delta": delta_positions.get(pos),
+                          "scenario_details": inventory_details(
+                              sha, scope, t0, ranks, ranking_coverage.get(pos, {}), costs,
+                              delta_sources.get(delta_positions.get(pos)), incidents_by_pos[pos],
+                              technical_cuts.get(pos, ())),
                           "t0_incidents": incidents_by_pos[pos]})
     return {"ticket": "KAN-29", "data_kind": "kan29_campaign", "inventory_100": inventory,
             "technical_cutoff": cutoff, "holdout": {"position": 96, "labels_read": False},

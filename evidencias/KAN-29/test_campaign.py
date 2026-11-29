@@ -33,6 +33,8 @@ class CampaignTest(unittest.TestCase):
         self.assertEqual(result["inventory_100"][1]["scenarios"]["T0"], "incomplete")
         self.assertEqual(result["inventory_100"][1]["scenarios"]["T1"], "ranking_present")
         self.assertEqual(result["inventory_100"][1]["scenarios"]["T2"], "ranking_missing")
+        self.assertEqual(result["inventory_100"][1]["scenario_details"]["T2"]["execution"],
+                         "outside_primary_and_validation")
         self.assertEqual(result["inventory_100"][95]["scope"], "reserved")
         self.assertEqual(result["inventory_100"][95]["commit_sha"], commits[96])
         self.assertNotIn(commits[96], manifest)
@@ -42,16 +44,21 @@ class CampaignTest(unittest.TestCase):
         ref, sha = "a" * 40, "b" * 40
         bundle = "evidencias/KAN-18/congelado-expansao-lote-11"
         ranking = f"commit_sha,scenario,test_id,rank\n{sha},T1,p.T#test(),1\n".encode()
+        overhead = ("commit_sha,scenario,phase,measurement_status,duration_ms,source_ref\n"
+                    f"{sha},T1,selection,measured,7,fixture\n").encode()
         raw = json.dumps({"holdout": {"posicao": 96, "rotulos_lidos": False},
                           "revisoes": {"2": {"posicao": 2, "sha": sha, "selecionados": 1}},
-                          "saidas_sha256": {"rankings.csv": consolidar.digest(ranking)}}).encode()
+                          "saidas_sha256": {"rankings.csv": consolidar.digest(ranking),
+                                           "overhead.csv": consolidar.digest(overhead)}}).encode()
         baseline = {1: ("lote-10", "base")}
         with patch.object(consolidar.subprocess, "check_output", return_value=bundle + "\n"), \
-                patch.object(consolidar, "git_show", side_effect=[raw, ranking]) as read:
+                patch.object(consolidar, "git_show", side_effect=[raw, ranking, overhead]) as read:
             sources, positions = consolidar.load_t1_inventory_delta(ref, {2: sha}, baseline)
         self.assertEqual(positions, {2: "congelado-expansao-lote-11"})
         self.assertEqual(sources["congelado-expansao-lote-11"]["manifest_sha256"], consolidar.digest(raw))
-        read.assert_called_with(ref, f"{bundle}/rankings.csv", consolidar.digest(ranking))
+        read.assert_any_call(ref, f"{bundle}/rankings.csv", consolidar.digest(ranking))
+        read.assert_called_with(ref, f"{bundle}/overhead.csv", consolidar.digest(overhead))
+        self.assertEqual(sources["congelado-expansao-lote-11"]["selection_costs"][sha]["duration_ms"], 7)
         self.assertEqual(baseline, {1: ("lote-10", "base")})
 
     def test_select_lots_and_exclude_current_holdout(self):
