@@ -1,64 +1,104 @@
-# Relatório científico provisório
+# Seleção e priorização de testes no Apache Commons Lang
 
-## Objetivo e desenho
+**Versão científica para revisão do grupo · 29 de novembro de 2026**
 
-Investigar em Apache Commons Lang o trade-off entre reduzir a suíte e preservar detecção e o efeito de reordenar a seleção quando o tempo é limitado. A RQ1 trata de tempo, redução, detecção e overhead. A RQ2 trata de feedback sob limites iguais de tempo. O método de teste é a unidade e o SHA é a unidade do pareamento. T0 é a suíte completa, T1 é a seleção em ordem de referência, T2 usa KNN e T3 usa Random Forest. O protocolo define os recortes cronológicos e o contrato KAN-15 0.1.0 governa as junções por SHA e método. [Protocolo aprovado](https://docs.google.com/document/d/13vJhblJTfYqXugi6Vey-nF3gxNk_Um_n/edit) · [Contrato KAN-15](https://cin-team-test-prioritization.atlassian.net/browse/KAN-15) · [Critérios KAN-32](https://cin-team-test-prioritization.atlassian.net/browse/KAN-32)
+## Resumo
 
-## Coleta, processamento e auditoria das fontes
+Avaliamos seleção de testes por dependência e priorização aprendida em um replay técnico do Apache Commons Lang. O lote 10 contém 49 revisões primárias e cinco de validação. A seleção reduziu a suíte em 18/49 revisões. Em cada cenário seletivo, o tempo serial estimado foi menor que o tempo de parede da suíte completa em 15/46 pares. Cada limite técnico teve cobertura comum de 46/49 revisões primárias e 1/5 de validação. Os 49 T0 primários registraram zero falhas naturais. Assim, os resultados descrevem custo e progresso da execução, enquanto a capacidade de reter ou antecipar falhas naturais permanece sem estimativa. A auditoria histórica confirmou 54 publicações retrospectivas de T0 e nenhum corte de decisão histórico por SHA. [Manifesto e métricas](../KAN-30/campanha-lote-10.md) · [Auditoria histórica](../KAN-29/auditoria-disponibilidade-historica.md)
 
-Os comandos Git abaixo podem ser executados neste worktree para localizar as fontes versionadas no repositório compartilhado. Os comandos de reprodução nos READMEs devem ser executados no checkout do produtor, fixado na revisão correspondente, com os pré-requisitos e caminhos de saída indicados. A reprodução do relatório completo usa os manifestos duráveis KAN-28 (`4ac2a12`) e KAN-29 (`8a7ded1`), condicionados à integração dos PRs #12 e #13.
+## Perguntas de pesquisa
 
-| Fonte Git e arquivo | Evidência auditada e condição de uso |
-|---|---|
-| `670381c:evidencias/KAN-18/veredito-operacional.md`, `767f08b:evidencias/KAN-18/entrega-kan29-04.md` e `9b309af:evidencias/KAN-18/entrega-lote-05.md` (PR #14) | Piloto do DIRTS em 49–50, replay de mutantes em 26 e 50 e decisão experimental pela expansão direta. Os cinco lotes congelados (`ef57715`, `41a22e3`, `ba7f204`, `767f08b` integrados na `main` + Lote 05 `9b309af` em revisão no PR #14) fixam seleção, ranking T1 e custo medido para **21 de 100 posições** (`79` lacunas; `12` custos medidos; `1` fallback seguro `selecao_invalida` na posição `63`). A posição `96` fica fora dos insumos de análise desta rodada. |
-| `d2c0e7a:evidencias/KAN-19/avaliacao-expansao50.json` | Replay sintético auxiliar da revisão 50, sobre rankings congelados em `a06d381`. Os hashes, IDs e postos antecedem a junção aos rótulos. O pacote versionado tem hash de rótulos-fonte diferente do resumo histórico. Mantido estritamente separado do oráculo natural T0. A síntese por mutante está na [análise](../KAN-30/analise-provisoria.md). |
-| `edf1259:evidencias/KAN-22/validacao-dirts.json` e `0a1dc10:evidencias/KAN-22/validacao-dirts-lote-04.json` (PR #11) | Três features de assinatura reproduzem 416 vetores da revisão 50. O treino congelado tem 524 alvos conhecidos, 181 positivos, em 15, 26 e 42 (sem balanceamento). Reconciliação com o Lote 04 (`58–60`) concluída preservando `validacao-dirts.json` byte a byte. O exercício histórico estrito com disponibilidade vazia segue com zero rankings históricos. A posição 96 figura somente na cronologia dessa fonte. |
-| `4ac2a12:evidencias/KAN-28/validacao-fisica-50.json` e `evidencias/KAN-28/insumos-rodada-v1/manifesto-insumos.json` (PR #12) | Validação física em 6 execuções seriais Docker (`kan13`, UTC, `1fork`) nas posições 49 e 50 (`t0-49`, `t0-50`, `t1-surefire-50`, `t1/t2/t3-ordenado-50`), com 100% de reconciliação (`59.953` casos em T0; `51.172` nos 416 métodos; `0` falhas naturais) e insumos duráveis verificados por SHA-256 com regeneração ponta a ponta testada. Decisão: `adequada_com_restricoes_explicitas`, padronizando o **Modelo B de `startup`** (`plan_origin_mid_ms = prepare_ms + runner_init`, erro exato `Δ = 0` em `T0 @ 50%` vs. `+6` no Modelo A). |
-| `8a7ded1:evidencias/KAN-29/consolidado-58-60.json` e `evidencias/KAN-29/insumos-t0-57-60/manifesto-insumos.json` (PR #13) | Primeira consolidação ponta a ponta `T0–T3` no contrato KAN-15 v0.1.0 com **Modelo B de `startup`** e insumos duráveis verificados por SHA-256 (`57–60` + `--t0-49-50-dir` do PR #12), reunindo `6/100` execuções T0 instrumentadas (`49, 50, 57, 58, 59, 60`, `0` falhas naturais, 100% reconciliadas) e `4/100` posições avaliadas sob `25%/50%/75%`: janela consecutiva principal (`58, 59, 60`, referências `57→58`, `58→59`, `59→60`) e bloco técnico separado (`50`, referência `49→50`). Em regime incremental (`59–60`), economia líquida estimada de `9,1%–10,5%` sobre T0 (`12,1%` em `50`); na posição `58` (inicialização fria `.dirts` = `370,4 s`), `+118,9%` sobre T0. Overhead ML (`T2/T3`) `< 0,01%` (`1–7 ms`). Nos orçamentos `25%/50%/75%`, preparo Maven frio (`~81–85 s`) + seleção dominam os cortes curtos. |
-| `8bf6ebc:evidencias/KAN-25/README.md`, `evidencias/KAN-26/README.md` e `evidencias/KAN-27/README.md` | Fixture controlada e pacote oficial `scripts/metricas.py` validados (RQ1, RQ2 e APFDc) e agora exercitados também sobre os dados reais da consolidação KAN-29 (`8a7ded1`). |
+- **RQ1.** Quais são os trade-offs de tempo total, redução da suíte, retenção de falhas e overhead entre T0–T3?
+- **RQ2.** Sob orçamentos iguais de tempo, quantas falhas os cenários detectam, em que proporção e com que antecedência?
 
-## Campanha ponderada para revisão
+O contraste T0–T1 descreve o efeito operacional de introduzir seleção. T1–T3 compartilham a seleção, o que permite comparar ordens e seus custos adicionais. [Protocolo aprovado](https://docs.google.com/document/d/13vJhblJTfYqXugi6Vey-nF3gxNk_Um_n/edit)
 
-A [síntese do lote 10](../KAN-30/campanha-lote-10.md) cobre 49 SHAs primários e cinco de validação. Em cada orçamento técnico, a cobertura conjunta é 46/49 e 1/5, respectivamente. O consolidado do lote 10 confirma zero falhas naturais em todos os 49 T0 primários. O APFDc é indefinido nas 49 posições por ausência de falhas na população selecionada. O exportador associa métricas, referências, custos, curvas e lacunas por SHA a um consolidado verificado. O PR produtor #30 da KAN-29 já foi integrado em `d8548dd`. O fechamento do inventário, a revisão da bibliografia e a revisão científica humana seguem pendentes. [Manifesto da campanha integrado em d8548dd](https://github.com/wallacinhochan/test-prioritization/blob/d8548dd/evidencias/KAN-29/resultado-campanha-lote-10.json)
+## Método
 
-## Auditoria de disponibilidade histórica
+### Amostra, unidade e cronologia
 
-O commit `e60b12b` documenta 54 publicações retrospectivas de T0 e nenhum corte histórico de decisão por SHA. Cada publicação prova que a tentativa já estava disponível no instante registrado. Para escolher a referência T0 de um orçamento histórico, ainda é preciso comprovar que a publicação antecedeu a decisão daquele SHA. T2 e T3 seguem com zero linhas de ranking histórico por falta de evidência de liberação dos rótulos antes das decisões. Em cada orçamento de 25%, 50% e 75%, continuam sem prefixos históricos comparáveis os 49 SHAs primários e os cinco de validação. O JSON da auditoria mantém `cutoffs` vazio e o CSV registra o impacto por SHA e cenário. [Auditoria integrada em 2cc567b](https://github.com/wallacinhochan/test-prioritization/blob/2cc567b/evidencias/KAN-29/auditoria-disponibilidade-historica.md)
+O inventário KAN-10 cobre 100 revisões consecutivas pelo primeiro pai, de 24/09 a 12/11/2025, até a tag `rel/commons-lang-3.20.0`. O lote 10 usa as posições 51–100, excluída a 96, como recorte primário (49 SHAs), e 46–50 como validação (5 SHAs). A unidade é o método de teste. O SHA é a unidade do pareamento e, junto com o identificador do método, identifica as observações do oráculo e da seleção no contrato KAN-15. A posição 96 ficou fora das entradas do replay atual, incluindo seleção, ajuste e oráculo da rodada, e seus rótulos ficaram fora dessa execução. Sua seleção original congelada integra o inventário T1. [Recorte e critérios](../KAN-10/README.md) · [Contrato KAN-15](../KAN-15/README.md) · [Campanha lote 10](../KAN-29/campanha-lote-10.md)
 
-## Replay histórico de mutantes
+| Cenário | População e ordem |
+| --- | --- |
+| T0 | Suíte completa instrumentada, com ordem e desfechos reconciliados no executor. |
+| T1 | Seleção DIRTS com expansão direta local e ordem de referência congelada. O fallback usa a suíte integral quando o seletor fica fora do contrato ou a seleção é inválida. |
+| T2 | Mesmos métodos de T1, ordenados pelo escore de um regressor KNN com padronização das features. |
+| T3 | Mesmos métodos de T1, ordenados pelo escore de uma floresta aleatória. A campanha usa ponderação das amostras no ajuste, e a revisão de validação 50 usa o baseline congelado. |
 
-Em uma rodada histórica de mutação separada, nas posições 15, 26, 42, 50 e 96, o T1 estático daquela rodada preservou **18/18 mutantes detectados por T0** entre 20 avaliados. Os outros dois, nas posições 50 e 96, permaneceram indeterminados e ficaram fora do denominador. O resultado descreve preservação no replay sintético histórico. O oráculo natural da campanha ponderada tem denominador zero. [Replay histórico de mutantes](https://github.com/wallacinhochan/test-prioritization/blob/2cc567b/evidencias/MUTACAO/t1/README.md#resultado-final-com-a-posi%C3%A7%C3%A3o-96)
+DIRTS trata dependências ligadas à injeção em Java (Hundsdorfer, Elsner e Pretschner, 2023). A expansão direta e o fallback são decisões do projeto. T2 e T3 usam as mesmas três features de assinatura. A janela de treino é expansiva e atualizada em decisões periódicas, com o marco técnico da revisão 50 habilitando o primeiro ajuste periódico em 51. O congelamento técnico usa 524 alvos conhecidos, 181 positivos, das posições 15, 26 e 42. O ajuste ponderado de T3 usa pesos de amostra sob a regra KAN-22. A referência de Breiman (2001) descreve a família de modelos. [Seleção](../KAN-18/README.md) · [Implementação dos estimadores](../KAN-22/replay.py) · [Regras de treino e disponibilidade](../KAN-22/README.md)
 
-## Estado da evidência em 959c7b2
+### Custos, oráculo e orçamentos
 
-A análise pareada consome a janela técnica 58–63 (6/100 posições principais) e documenta 50 (1/100) em bloco de calibração. O conjunto KAN-29 ampliado contém 52 resumos T0 em sete lotes, mais os dois T0 de calibração da KAN-28, contabilizando 54/100 posições com insumos T0. A cobertura de insumos é independente da cobertura pareada. O consolidado 58–63 usa apenas nove T0, incluindo suas âncoras, e fixa a disponibilidade experimental dos rótulos de treino. [Pacote KAN-29](../KAN-29/README.md) · [Calibração](../KAN-28/README.md)
+T0 fornece tempo de parede observado da tentativa completa. Para T1–T3, o replay calcula estimativa serial com o Modelo B, somando preparo e inicialização do runner, seleção, features e inferência quando aplicáveis e os tempos dos métodos obtidos do oráculo T0. O treino é registrado por atualização e fica fora do total operacional. A redução por SHA é um menos a razão entre métodos selecionados elegíveis e métodos elegíveis em T0. Falhas retidas e detectadas são contadas contra métodos falhos no T0 completo. [Calibração do Modelo B](../KAN-28/README.md) · [Métricas RQ1](../KAN-25/README.md)
 
-A posição 96 fica excluída dos insumos, ajustes e resultados primários desta rodada. Seus rótulos ficaram fora desta auditoria. A avaliação histórica separada ocorreu após o congelamento (`cbb462b`), com liberação registrada em `6e97157` e replay publicado em `f4a9da2`. [Histórico do holdout](../MUTACAO/t1/README.md)
+Os três orçamentos são os pisos de 25%, 50% e 75% do tempo de parede do T0 anterior de maior posição que seja completo, comparável e disponível antes do corte. O limite é comum a T0–T3. As métricas usam os eventos de conclusão até o limite e registram contagem, proporção, primeira detecção e curva cumulativa. Um prefixo vazio válido tem zero métodos concluídos. Em um corte indisponível, a contagem e a curva ficam ausentes. Com T0 completo e zero falhas, a proporção é indefinida. [Regra de orçamento](../KAN-24/README.md) · [Métricas RQ2](../KAN-26/README.md)
 
-## Reprodução dos componentes
+APFDc incorpora os custos dos testes e a detecção ao longo da ordem (Elbaum, Malishevsky e Rothermel, 2001). A adaptação do estudo trata cada método falho como um evento de peso unitário. O cálculo usa as durações dos métodos e a população comum a T1–T3. Falhas excluídas são reportadas separadamente. População sem falhas, ordem incompleta, custo indisponível ou custo total zero impedem o cálculo. [Definição operacional](../KAN-27/README.md)
 
-| Componente | Comando ou instrução no checkout produtor |
-|---|---|
-| Congelamento do treino KAN-18 | Seguir a seção Reprodução de `git show ba7f204:evidencias/KAN-18/entrega-treino-03.md`, com Docker Linux e tarballs das revisões e primeiros pais. |
-| Avaliação sintética em 50 | `python -B evidencias/KAN-19/avaliar_expansao50.py` conforme o README em `d2c0e7a`. |
-| Janela expansiva | `python -B evidencias/KAN-22/validar_dirts.py dirts-consumo` conforme o README em `edf1259`. |
-| Simulação e métricas controladas | `python -B evidencias/KAN-23/simular.py evidencias/KAN-23/fixtures` no checkout KAN-23. Passar os mesmos dados e o JSON gerado ao CLI `python -B evidencias/KAN-25/metricas.py <dados> <replay.json>` em `8bf6ebc`. |
-| Piloto físico | Seguir a seção do piloto em `git show 8e91fa5:evidencias/KAN-23/README.md`, com a imagem KAN-13 e pasta nova para os rastros. |
+### Inventário T1 e lacuna T0 1–45
 
-## Integração do pacote KAN-29
+A verificação T1 de 29/11/2026 em `85c81dd:evidencias/KAN-18/entrega-lacunas-01-45.md` encontrou seleção congelada em **100/100 SHAs**, custo medido em **91/100**, nove custos desconhecidos e 49 fallbacks. O PR #29 do inventário T1 foi integrado em `9d5c171`. O inventário conta a seleção original da posição 96. Essas contagens descrevem disponibilidade de artefatos. Os denominadores das RQs vêm das interseções do snapshot analítico, que exclui a posição 96. [Trilha do inventário T1](https://github.com/wallacinhochan/test-prioritization/pull/29)
 
-1. Registrar caminho, commit e hashes do manifesto e das entradas. Identificar universo, período, partições e elegibilidade, ordem cronológica, parâmetros, versões, seeds, referências de coleta e exclusões. Identificar separadamente as entradas principais e complementares. Aplicar a exclusão da posição 96 nesta rodada.
-2. Por SHA e cenário, unir inventário e resultados T0, seleção, postos e overhead pelo contrato KAN-15. Conferir igualdade das chaves em T1–T3 e postos contíguos. Documentar versão e ordem das features, janela, disponibilidade e evento de treino. Preservar origem dos dados, tentativas, timestamps, configuração, duração, custos de inicialização e lacunas.
-3. Exigir reconciliação do oráculo e evidência de validação física KAN-28. De cada limite, rastrear referência histórica, corte de publicação e prefixo. Publicar resultados brutos, saídas reproduzíveis e o comando executado, com versão e hash. A trilha deve permitir refazer cada tabela por SHA, cenário e limite. [KAN-29](https://cin-team-test-prioritization.atlassian.net/browse/KAN-29)
-4. Inserir tabelas e figuras usando a matriz da [análise](../KAN-30/analise-provisoria.md). Redigir respostas diretas, com denominadores e limites. Atualizar o registro de [ameaças](../KAN-31/ameacas-validade.md) conforme as lacunas reais, reconciliar unidade, períodos, features e budgets com o protocolo e registrar a revisão do relatório. Só então fechar a versão científica e integrar as conclusões ao [roteiro](../KAN-33/roteiro.md).
+O piloto T0 para as posições **1–45** está em execução. Essas posições permanecem fora da cobertura T0 do snapshot científico do lote 10. Incorporar a coleta exige validar e integrar as tentativas completas por SHA, reconciliar métodos e desfechos e publicar um novo consolidado antes de recalcular denominadores e métricas. Manter posição, evidência e motivo para tentativas indisponíveis e preservar a separação de períodos e recortes. [Fila T0 e critérios de ingestão](../KAN-29/campanha-lote-10.md)
 
+## Resultados pareados
 
-### Atualização das tabelas com dados versionados
+### RQ1 — Redução e tempo total
 
-Após receber o novo consolidado, conferir manifesto e hashes, registrar a revisão de origem e rodar a geração em uma nova saída. O CLI consome o contrato KAN-29 atual e separa a janela consecutiva da calibração.
+A seleção reduziu a suíte em **18/49** revisões primárias. A redução mediana no conjunto foi 0%, com máximo de 99,91%. Há 46 pares de tempos por cenário seletivo. Os três SHAs sem tempo total comparável (64, 75 e 100) carecem de custo medido de seleção. O tempo estimado ficou abaixo de T0 nos mesmos 15 pares para T1, T2 e T3. A mediana da diferença foi positiva em todos os cenários.
+
+| Comparação com T0 | Estimativa abaixo de T0 | Diferença relativa mediana |
+| --- | ---: | ---: |
+| T1 | 15/46 | +3,02% |
+| T2 | 15/46 | +3,04% |
+| T3 | 15/46 | +3,07% |
+
+Em T1, a diferença variou de −54,07% a +118,87%. A análise compara parede observada com estimativa serial. Custos de preparo e seleção entram no balanço, inclusive inicializações, enquanto treino é registrado à parte. Os 49 T0 primários tinham zero métodos falhos. Assim, a contagem de detecções é zero e a proporção de retenção é indefinida. [Resultados e trilha por SHA](../KAN-30/campanha-lote-10.md)
+
+### RQ2 — Progresso técnico e ausência de cortes históricos
+
+| Orçamento | Cobertura comum primária | Cobertura comum de validação | SHAs primários com algum método concluído em T0/T1/T2/T3 |
+| --- | ---: | ---: | ---: |
+| 25% | 46/49 | 1/5 | 0 / 0 / 0 / 0 |
+| 50% | 46/49 | 1/5 | 46 / 33 / 33 / 33 |
+| 75% | 46/49 | 1/5 | 46 / 40 / 40 / 40 |
+
+A última coluna conta SHAs na interseção primária de 46 por orçamento. Na validação, apenas 50 tem cobertura comum nos três limites. Nos cortes válidos, zero falhas foram detectadas, a proporção ficou indefinida, a primeira falha foi não observada e a curva de contagem ficou em zero. O APFDc foi indefinido nos 49 SHAs primários e em 50 por ausência de falhas na seleção comum. Em 46–49, a ordem necessária ficou indisponível. [Resultados por orçamento](../KAN-30/campanha-lote-10.md)
+
+O corte técnico de 28/11/2026 às 22:43:43 UTC é retrospectivo. A auditoria de 28/11 (`e60b12b`, integrada em `2cc567b`) comprovou 54 publicações retrospectivas de T0 e zero cortes históricos de decisão por SHA. Sem a relação temporal comprovada entre publicação e decisão, há zero prefixos históricos comparáveis nos 49 SHAs primários e nos cinco de validação, em todos os limites. T2/T3 também têm zero linhas históricas de ranking. [Auditoria e impacto por SHA](../KAN-29/auditoria-disponibilidade-historica.md)
+
+### Replay sintético e instantâneos antecedentes
+
+Na rodada histórica com publicação de 22/11/2026 (`f4a9da2`), T1 reteve **18/18 mutantes detectados por T0**, entre 20 avaliados nas posições 15, 26, 42, 50 e 96. Dois casos, em 50 e 96, ficaram indeterminados. A liberação histórica de 96 ocorreu depois do congelamento daquela rodada. O resultado é uma projeção sobre mutantes em conjunto próprio, com denominador distinto do oráculo natural. A avaliação auxiliar de 27/11 em 50 (`d2c0e7a`) também ficou em bloco próprio, com 3/4 mutantes observados e um indeterminado. [Replay histórico](../MUTACAO/t1/README.md) · [Avaliação auxiliar](../KAN-30/analise-provisoria.md)
+
+Os pilotos DIRTS de 27/11 (`670381c`), a calibração física em 50 de 28/11 (`4ac2a12`) e as consolidações 58–60 e 58–63 de 28/11 são antecedentes. O primeiro motivou a expansão direta. A calibração sustentou o Modelo B sob restrições. Os dois consolidados menores registram a evolução da análise e conservam seus próprios parâmetros e denominadores. [Calibração](../KAN-28/README.md) · [Antecedente 58–60](../KAN-29/consolidado-58-60.json) · [Fotografia 58–63](../KAN-30/tabelas-58-63.md)
+
+## Ameaças à validade
+
+- **Interna.** O replay técnico usa evidência de disponibilidade retrospectiva. Ganhos no recorte técnico não comprovam disponibilidade histórica. Fallbacks, inicializações e custos desconhecidos podem alterar a cobertura e o balanço de tempo.
+- **Construto.** T0 usa parede observada e T1–T3 usam estimativas seriais. Ordem, cache, JaCoCo, overhead entre métodos, precisão do relógio e flakiness podem alterar durações e prefixos. O método falho é uma unidade observável, com possível dependência entre métodos que refletem o mesmo defeito.
+- **Conclusão.** Zero positivos naturais inviabiliza estimar retenção e antecipação de falhas. Commits consecutivos compartilham código e estado de treino. Os resultados são descritivos e dependem do pareamento e da cobertura por métrica.
+- **Externa.** O estudo usa um projeto Java, um recorte e um ambiente determinados. A calibração física cobre a revisão 50, e os mutantes constituem evidência auxiliar. [Registro de ameaças e mitigação](../KAN-31/ameacas-validade.md)
+
+## Reprodutibilidade
+
+A campanha ponderada usa o manifesto integrado em `d8548dd` e um snapshot derivado com SHA-256 descomprimido `378ebfdd14bdb006145bb7a6860619aef0d236084122e159c05b90071c405b20`. O comando abaixo roda em checkout limpo e produz 1.296 linhas de métricas, custos, lacunas, referências e curvas por bloco, SHA, cenário e orçamento. O snapshot conserva os valores de inferência e treino registrados naquela execução.
 
 ```powershell
-python -B evidencias/KAN-30/gerar_tabelas.py evidencias/KAN-29/consolidado-58-63.json evidencias/KAN-30/tabelas-58-63.md
+$out = Join-Path ([System.IO.Path]::GetTempPath()) 'kan32-campanha-lote10.csv'
+python -B evidencias/KAN-30/exportar_campanha.py evidencias/KAN-30/consolidado-lote-10.json.gz evidencias/KAN-29/resultado-campanha-lote-10.json $out
 ```
 
-O SHA-256 da entrada aparece na saída. Ao atualizar, conferir os denominadores, a cobertura comum recalculada por limite e as divergências em relação à versão anterior. Para curvas e valores de primeira falha, usar eventos e saída completa das métricas, pois o JSON resumido preserva o estado da primeira falha. Documentar faltas de oráculo, ordenação, duração, disponibilidade ou referência no inventário por SHA e por corte. Apresentar APFDc de T1–T3 com a população comum, falhas retidas e falhas excluídas. Quando o oráculo íntegro tiver zero falhas, registrar separadamente contagens zero, proporção indefinida, primeira falha não observada e APFDc indefinido.
+Para atualizar o estudo, versionar novo manifesto e snapshot, validar hashes, conjuntos e cobertura por SHA, recalcular tabelas por recorte e registrar a mudança de versão. A comparação histórica depende de cortes de decisão, referências de publicação e disponibilidade de rótulos verificáveis. [Manifesto](../KAN-29/resultado-campanha-lote-10.json) · [Exportador](../KAN-30/exportar_campanha.py)
+
+## Conclusão
+
+Na RQ1, a seleção reduziu parte das suítes, mas o tempo serial estimado ficou abaixo da parede de T0 em 15/46 pares e teve diferença mediana positiva. O balanço depende do custo da seleção e do preparo. Na RQ2, a cobertura técnica permite comparar progresso sob orçamento. A ausência de falhas naturais deixa a eficácia de detecção e o APFDc sem estimativa no recorte primário. A resposta histórica permanece indisponível sem cortes por SHA. O fechamento do inventário experimental, a integração do T0 1–45 e o parecer científico do grupo seguem pendentes. [Apresentação para revisão](../KAN-33/apresentacao.html) · [Registro de parecer](../KAN-33/revisao-apresentacao.md)
+
+## Referências
+
+1. Hundsdorfer, S., Elsner, D. e Pretschner, A. (2023). *DIRTS: Dependency Injection Aware Regression Test Selection*. ICST, 422–432. DOI 10.1109/ICST57152.2023.00046. [Texto dos autores](https://mediatum.ub.tum.de/doc/1700051/document.pdf) · [Registro institucional e DOI](https://portal.fis.tum.de/en/publications/dirts-dependency-injection-aware-regression-test-selection/)
+2. Elbaum, S., Malishevsky, A. e Rothermel, G. (2001). *Incorporating Varying Test Costs and Fault Severities into Test Case Prioritization*. ICSE, 329–338. DOI 10.1109/ICSE.2001.919106. [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/919106) · [Depósito institucional](https://digitalcommons.unl.edu/cseconfwork/135/)
+3. Breiman, L. (2001). *Random Forests*. Machine Learning 45, 5–32. DOI 10.1023/A:1010933404324. [Springer](https://link.springer.com/article/10.1023/A:1010933404324) · [Texto do autor](https://www.stat.berkeley.edu/~breiman/randomforest2001.pdf)
+4. test priorizaton. Implementação primária do KNN para regressão, RF ponderada e escolha da janela cronológica. [Código KAN-22](../KAN-22/replay.py) · [Configuração e proveniência](../KAN-22/README.md)
