@@ -1,0 +1,150 @@
+{
+  "ticket": "KAN-29",
+  "data_kind": "instrumented_technical_t0_window",
+  "run_id": "t0-fila-022-024",
+  "image_id": "sha256:1a9f509b7ddc690a46bed17a8ba381d699eae04821ea325ce29f28175f3fde24",
+  "image_base_label": "eclipse-temurin:21.0.11_10-jdk-noble@sha256:d435e5eb685fa668f894f20710bfc12608ec65f8509fec480da3f278f2382081",
+  "configuration": {
+    "platform": "linux/amd64",
+    "timezone": "UTC",
+    "maven_cache_initial": "cold",
+    "surefire_forks": 1,
+    "junit_parallel": false,
+    "executor": "piloto-surefire.sh/full-suite",
+    "wall_interval": "prepare_start through reports_finish in container"
+  },
+  "positions": [
+    22,
+    23,
+    24
+  ],
+  "attempts": [
+    {
+      "label": "pos-022",
+      "position": 22,
+      "sha": "77c2bb74ab2be041c3cb106f7ad376c14a143a9c",
+      "image": "sha256:1a9f509b7ddc690a46bed17a8ba381d699eae04821ea325ce29f28175f3fde24",
+      "archive_sha256": "cc35865a888b9526bc585b9754fc14b9d1d1363c98bd2239529d2981a1f98c95",
+      "start": "2026-11-29T18:25:02.766836+00:00",
+      "finish": "2026-11-29T18:30:56.116859+00:00",
+      "exit_code": 0,
+      "execution_classification": "complete_pass",
+      "derived_available_locally_at": "2026-11-29T18:31:02.987207+00:00",
+      "reconciliation_summary": {
+        "xml_cases": 59452,
+        "matched_cases": 59452,
+        "methods_with_start": 4644,
+        "methods_with_duration": 4641,
+        "gaps": {},
+        "maven_totals": {
+          "tests": 59452,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 13
+        },
+        "clock": {
+          "plan_origin_lower_ns": 95707957258,
+          "plan_origin_upper_ns": 95727826327,
+          "plan_origin_interval_width_ns": 19869069,
+          "prepare_ms": 86190,
+          "runner_ms": 263600,
+          "reports_ms": 2630,
+          "wall_ms": 352420
+        }
+      },
+      "derived_sha256": {
+        "contrato.json": "30ac6f57578f660ff85d7e752906433361b3ac053eca23db30484b9427c538c7",
+        "invocacoes.json": "871ae2a1b37746306433ebfdbea42b92a85faf0af1b5f0766a9f44c42e8f41d1",
+        "metodos.json": "6348d4d099f056015fa450b6c9ae4ede7d059fc6b8ebd57c1694f24c14bddae8",
+        "resumo.json": "17b1eb9c2583d62bad7d090052085d2bfe9df4e889d3fc9fa449deaa8a45f09a",
+        "t0_results.csv": "6a1cb34ba408eb8ac7a9b51476d83784ddd4f18d55034a8e02eb34c5485985fd",
+        "t0_runs.csv": "bcfa4c17213eecd8367cfda4318164facae4679b0877a892d1b4ea01c4239226"
+      }
+    },
+    {
+      "label": "pos-023",
+      "position": 23,
+      "sha": "798cb09d237c539c92fca254774dcff29a7e89d8",
+      "image": "sha256:1a9f509b7ddc690a46bed17a8ba381d699eae04821ea325ce29f28175f3fde24",
+      "archive_sha256": "c92142885dffcb03a5895c69ccdbe0457f2e5c69f718ae070ec241d2b858e673",
+      "start": "2026-11-29T18:31:03.235039+00:00",
+      "finish": "2026-11-29T18:37:25.588756+00:00",
+      "exit_code": 0,
+      "execution_classification": "complete_pass",
+      "derived_available_locally_at": "2026-11-29T18:37:33.860873+00:00",
+      "reconciliation_summary": {
+        "xml_cases": 59452,
+        "matched_cases": 59452,
+        "methods_with_start": 4644,
+        "methods_with_duration": 4641,
+        "gaps": {},
+        "maven_totals": {
+          "tests": 59452,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 13
+        },
+        "clock": {
+          "plan_origin_lower_ns": 100470488738,
+          "plan_origin_upper_ns": 100489968706,
+          "plan_origin_interval_width_ns": 19479968,
+          "prepare_ms": 91240,
+          "runner_ms": 287450,
+          "reports_ms": 2600,
+          "wall_ms": 381290
+        }
+      },
+      "derived_sha256": {
+        "contrato.json": "30ac6f57578f660ff85d7e752906433361b3ac053eca23db30484b9427c538c7",
+        "invocacoes.json": "7c38541e1217ddfc61e81e41a28a1ed6c4e1a97c6d96e8a4bd6fc80bcb198f56",
+        "metodos.json": "344bd2afaddf89627b1b4a9dcec6d633abd4a6247791eb775fb958573f8fa107",
+        "resumo.json": "804e705a0a39887cabd77042b00849012314c1adacb30565bbc810da752874b7",
+        "t0_results.csv": "d83524c8baf4911b74ba07baf79464237511441cd0174cfea9e506766cf3766d",
+        "t0_runs.csv": "f0450419092aa01de126584c4ab191a620b63bab0f41be662c7d666bb2ad7117"
+      }
+    },
+    {
+      "label": "pos-024",
+      "position": 24,
+      "sha": "02866edb1c7230c9d4b16c30d854758b5a1ddd02",
+      "image": "sha256:1a9f509b7ddc690a46bed17a8ba381d699eae04821ea325ce29f28175f3fde24",
+      "archive_sha256": "07b490ce0349e944381967c76339f8e2a567ad4992d9f8740e6315713c04bb1f",
+      "start": "2026-11-29T18:37:34.153500+00:00",
+      "finish": "2026-11-29T18:44:16.523723+00:00",
+      "exit_code": 0,
+      "execution_classification": "complete_pass",
+      "derived_available_locally_at": "2026-11-29T18:44:25.041967+00:00",
+      "reconciliation_summary": {
+        "xml_cases": 59452,
+        "matched_cases": 59452,
+        "methods_with_start": 4644,
+        "methods_with_duration": 4641,
+        "gaps": {},
+        "maven_totals": {
+          "tests": 59452,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 13
+        },
+        "clock": {
+          "plan_origin_lower_ns": 103608135105,
+          "plan_origin_upper_ns": 103622314522,
+          "plan_origin_interval_width_ns": 14179417,
+          "prepare_ms": 92770,
+          "runner_ms": 305920,
+          "reports_ms": 2640,
+          "wall_ms": 401330
+        }
+      },
+      "derived_sha256": {
+        "contrato.json": "30ac6f57578f660ff85d7e752906433361b3ac053eca23db30484b9427c538c7",
+        "invocacoes.json": "1bd2a45733ea52b32a4dc3e912361d74f60d040f530e70d6f2caf876bad0ce06",
+        "metodos.json": "b6106d23733ac4bcb855845b91c0fb83bd8d84dd1bb2606b0f7bf55ca6797e54",
+        "resumo.json": "29dcb9dd154e44ef10d3715631821d7a64f3d7202ac3a12632c514edb371952d",
+        "t0_results.csv": "1aa4c2e178501bb541a7c723242d7c7f91e380e3c1a5c6d3301878dbe2c3ec3c",
+        "t0_runs.csv": "a394e1886c6eb584faf23be4b6453418f2e6f0595c041c8107fdc5f0911f8647"
+      }
+    }
+  ],
+  "incidents": []
+}

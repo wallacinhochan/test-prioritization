@@ -1,0 +1,38 @@
+{
+  "ticket": "KAN-29",
+  "kind": "durable_t0_window_inputs",
+  "source_dir_name": "t0-fila-028-030",
+  "arquivos_duraveis_sha256": {
+    "coleta_t0_manifesto.json": "c6d3a0bb79afa874c6c593a290f021dbc2e1e0b23d84233ba0b8a5f384839d5c",
+    "pos-028/derivados/resumo.json": "9bb469cc606a2e61e685e28b2e2c6980cf751b4b97e1120b37d969700f83b3b2",
+    "pos-028/derivados/t0_results.csv.gz": "e7ebbeea0abd3d4993338715b08e383d7f0a5feb9b1ca86d0db203abcf703679",
+    "pos-028/derivados/t0_runs.csv": "18ec025590783a2bc39cf1381c3f42614d4c551f0230f3d57f55cd7932676856",
+    "pos-029/derivados/resumo.json": "141060212a5e072c64dfa7fef587d6d90de585c3a66d57315f11790a449d8c65",
+    "pos-029/derivados/t0_results.csv.gz": "eb7196a1550840b0f24ece0f4135b4ba989d6c1a93cc366b4a954f41d6fe58cd",
+    "pos-029/derivados/t0_runs.csv": "6640cc0355446f861b60458286ecfc1c77d427270ec07c7fd0274fefdacc3d80",
+    "pos-030/derivados/resumo.json": "05dd53bec0b34e4dc92edb8d0dede24105b0af7d751b7cb13307a5ac359b2b3d",
+    "pos-030/derivados/t0_results.csv.gz": "042375b89ff0fb897deb1f14084d82bd6bd3d52bfd48d0835e4a1043eef0c29a",
+    "pos-030/derivados/t0_runs.csv": "06a110fec49f3c1886d5d8932fa846cb7fe0cca93e581dc9ab199e33620eded6"
+  },
+  "arquivos_brutos_origem_sha256": {
+    "coleta_t0_manifesto.json": "c6d3a0bb79afa874c6c593a290f021dbc2e1e0b23d84233ba0b8a5f384839d5c",
+    "pos-028/derivados/contrato.json": "30ac6f57578f660ff85d7e752906433361b3ac053eca23db30484b9427c538c7",
+    "pos-028/derivados/invocacoes.json": "eeee5ca1eeb368d37d636cc483152af3c8d7868aabb60bd26b85e22f10baefc0",
+    "pos-028/derivados/metodos.json": "39644ee00f648b9e546d2ed9b02aa8116d7ecbc25e21cf9dd2de0798efee997c",
+    "pos-028/derivados/resumo.json": "9bb469cc606a2e61e685e28b2e2c6980cf751b4b97e1120b37d969700f83b3b2",
+    "pos-028/derivados/t0_results.csv": "e798e9775a9c4c985131f703dd03b49c263a458fa77ae5e60539994c3cc251b7",
+    "pos-028/derivados/t0_runs.csv": "18ec025590783a2bc39cf1381c3f42614d4c551f0230f3d57f55cd7932676856",
+    "pos-029/derivados/contrato.json": "30ac6f57578f660ff85d7e752906433361b3ac053eca23db30484b9427c538c7",
+    "pos-029/derivados/invocacoes.json": "48441716a127ddc54f518bf4a5de9eaa6b61f1fa30ab3951d422393b48485adb",
+    "pos-029/derivados/metodos.json": "4a53b6deb69d308fd58fdcaff8a66df9d92ae2dbeffc473da95c76c1571c9596",
+    "pos-029/derivados/resumo.json": "141060212a5e072c64dfa7fef587d6d90de585c3a66d57315f11790a449d8c65",
+    "pos-029/derivados/t0_results.csv": "0215f8db324e384ff5ae001448acaf913adf90ee1c6c65c328419106fa810bf1",
+    "pos-029/derivados/t0_runs.csv": "6640cc0355446f861b60458286ecfc1c77d427270ec07c7fd0274fefdacc3d80",
+    "pos-030/derivados/contrato.json": "30ac6f57578f660ff85d7e752906433361b3ac053eca23db30484b9427c538c7",
+    "pos-030/derivados/invocacoes.json": "ce112dbb2fe62fc212341116ac5fb4d01a3e0ccde0bf3b561a675f0bb0ca2826",
+    "pos-030/derivados/metodos.json": "fee6f61c9e423f9ccb0e3be4b2def88a591d22afc26844e60b0c4c5c8403b78c",
+    "pos-030/derivados/resumo.json": "05dd53bec0b34e4dc92edb8d0dede24105b0af7d751b7cb13307a5ac359b2b3d",
+    "pos-030/derivados/t0_results.csv": "11a0504d946f5ed90b7d5f87412dc24886e25990c9ed9dcbcd21f4ab7d87ad85",
+    "pos-030/derivados/t0_runs.csv": "06a110fec49f3c1886d5d8932fa846cb7fe0cca93e581dc9ab199e33620eded6"
+  }
+}
