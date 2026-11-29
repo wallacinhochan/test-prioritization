@@ -1,10 +1,6 @@
 # Executado após as funções compartilhadas de medir-reuso.sh.
 set -eu
 export LC_ALL=C TZ=UTC
-pos=$(cat /out/position)
-dir=/out/$pos
-parent=$(cat "/out/$pos.parent")
-sha=$(cat "$dir/sha")
 
 # /proc/uptime usa o relógio monotônico do kernel com resolução de 10 ms.
 now() {
@@ -29,7 +25,15 @@ init_parent() (
     select_dirts "$dir/pai" /maven-cache && seal_state "$parent"
 )
 prepare_stable() (
-    cd /work/source && valid_state "$parent" && unpack "$pos" .
+    work=$1
+    target=$2
+    first_parent=$3
+    cd "$work/source" && valid_state "$first_parent" || exit 1
+    cd "$work" && mkdir source-clean && unpack "$target" source-clean || exit 1
+    test ! -e source-clean/.dirts && test ! -L source-clean/.dirts || exit 1
+    mv source source-parent && mv source-clean source &&
+    mv source-parent/.dirts source/.dirts &&
+    cd source && valid_state "$first_parent"
 )
 materialize() {
     awk -F '\t' 'FILENAME==ARGV[1] { included[$1]=1; next }
@@ -39,6 +43,10 @@ materialize() {
         "$dir/expanded-roots.txt" "$dir/metodos.tsv" > "$dir/selected.ids"
 }
 
+pos=$(cat /out/position)
+dir=/out/$pos
+parent=$(cat "/out/$pos.parent")
+sha=$(cat "$dir/sha")
 printf 'phase,start_ns,end_ns,rc\n' > /out/tempos.csv
 time_step startup startup
 if [ "$pos" = 100 ]; then
@@ -50,7 +58,7 @@ if [ "$pos" = 100 ]; then
 else
     test ! -f "$dir/unsupported"
     time_step inicializacao init_parent
-    time_step arvore prepare_stable
+    time_step arvore prepare_stable /work "$pos" "$parent"
     cd /work/source
     time_step dirts select_dirts "$dir/alvo" /maven-cache
     time_step selo seal_state "$sha"

@@ -53,16 +53,19 @@ def write(path, content):
         stream.write("\n")
 
 
+def runner_source():
+    raw = (HERE / "medir-reuso.sh").read_text(encoding="utf-8-sig")
+    environment = raw.split("\nmkdir /work", 1)[0]
+    helpers = raw.split("\nunpack() {", 1)[1].split("\ntest_maven() (", 1)[0]
+    return (environment + "\nunpack() {" + helpers + "\n" +
+            (HERE / "coletar-custo-replica.sh").read_text(encoding="utf-8-sig"))
+
+
 def stage(pos, upstream, out):
     revision, _ = frozen(pos)
     PREPARE.main(upstream, out, targets=(pos,), runner="coletar-custo-replica.sh",
                  reanchor=True, executar=False)
-    runner = out / "rodar.sh"
-    raw = (HERE / "medir-reuso.sh").read_text(encoding="utf-8-sig")
-    helpers = raw.split("\nunpack() {", 1)[1].split("\ntest_maven() (", 1)[0]
-    runner.write_text("unpack() {" + helpers + "\n" +
-                      (HERE / "coletar-custo-replica.sh").read_text(encoding="utf-8-sig"),
-                      encoding="utf-8", newline="\n")
+    (out / "rodar.sh").write_text(runner_source(), encoding="utf-8", newline="\n")
     (out / "position").write_text(str(pos) + "\n", encoding="utf-8")
     inputs = {p.relative_to(out).as_posix(): digest(p.read_bytes())
               for p in sorted(out.rglob("*")) if p.is_file()}
@@ -81,6 +84,7 @@ def checked_plan(out):
             (revision["sha"], revision["pai"], FREEZE, IMAGE, STARTUP, CLOCK),
             "Plano incompatível com o congelamento")
     require((out / "position").read_text().strip() == str(pos) and
+            (out / "rodar.sh").read_bytes() == runner_source().encode("utf-8") and
             (out / str(pos) / "sha").read_text().strip() == revision["sha"] and
             (out / f"{pos}.parent").read_text().strip() == revision["pai"] and
             {"rodar.sh", "DescobertaT0.java", "position", f"{pos}.parent", f"{pos}/sha",
@@ -113,7 +117,7 @@ def execute(out):
                               "outputs": output_hashes(out, plan["position"])})
 
 
-def duration(rows, pos):
+def timing(rows, pos):
     phases = (["arvore_fallback", "inventario_jdeps", "fallback"] if pos == 100 else
               ["inicializacao", "arvore", "dirts", "selo", "inventario_jdeps", "selecao", "expansao"])
     require([r["phase"] for r in rows] == ["startup", *phases, "materializacao"],
@@ -121,12 +125,15 @@ def duration(rows, pos):
     intervals = [(int(r["start_ns"]), int(r["end_ns"])) for r in rows]
     previous = 0
     for (start, end), row in zip(intervals, rows):
-        require(0 < previous <= start <= end or previous == 0 and 0 < start <= end,
+        require(0 < start <= end and previous <= start,
                 "Relógio não monotônico")
         require(start % 10000000 == end % 10000000 == 0 and row["rc"] == "0",
                 "Resolução ou retorno da fase inválido")
         previous = end
-    return intervals[-1][1] - intervals[0][0]
+    phases = {row["phase"]: {"start_ns": start, "end_ns": end, "duration_ns": end - start}
+              for row, (start, end) in zip(rows, intervals)}
+    elapsed = intervals[-1][1] - intervals[0][0]
+    return elapsed, phases, elapsed - sum(phase["duration_ns"] for phase in phases.values())
 
 
 def exact_selection(emitted, derived, expected):
@@ -141,7 +148,7 @@ def verify(out, report):
     require(receipt == {"plan_sha256": plan_hash, "image": IMAGE, "platform": "linux/amd64",
                         "outputs": output_hashes(out, pos)}, "Recibo divergente")
     with (out / "tempos.csv").open(newline="") as stream:
-        elapsed = duration(list(csv.DictReader(stream)), pos)
+        elapsed, phases, between = timing(list(csv.DictReader(stream)), pos)
     target = out / str(pos)
     roots = set((target / "expanded-roots.txt").read_text().splitlines())
     catalog = INVENTORY(target / "metodos.tsv")
@@ -150,7 +157,8 @@ def verify(out, report):
     write(report, {"state": "technical_replica", "historical_available_at": None,
                    "position": pos, "commit_sha": plan["sha"], "first_parent": plan["parent"],
                    "freeze": FREEZE, "image": IMAGE, "startup": STARTUP, "clock": CLOCK,
-                   "phase": "selection", "duration_ns": elapsed, "selected": len(expected),
+                   "phase": "selection", "duration_ns": elapsed, "phases": phases,
+                   "between_phases_ns": between, "selected": len(expected),
                    "plan_sha256": plan_hash, "outputs_sha256": receipt["outputs"]})
 
 

@@ -28,12 +28,16 @@ python -B "$d/custo-replica.py" executar "$d/local/custo-64-a"
 python -B "$d/custo-replica.py" verificar "$d/local/custo-64-a" "$d/local/custo-64-a/custo-verificado.json"
 ```
 
-A réplica reutiliza a preparação por Git e os auxiliares do coletor para DIRTS, validação, descoberta e expansão. O plano fixa primeiro pai, SHA, imagem Linux/amd64 por ID e hashes das entradas. Cada alvo inicia em container próprio, com cache Maven semeado pela imagem e, quando aplicável, estado DIRTS criado no próprio primeiro pai. O preparo e o alvo usam o mesmo caminho. Na posição 100, o diff já classificado como incompatível aciona o caminho integral, com inventário/jdeps e materialização dos IDs do fallback.
+A réplica reutiliza a preparação por Git e os auxiliares do coletor para DIRTS, validação, descoberta e expansão. O plano fixa primeiro pai, SHA, imagem Linux/amd64 por ID e hashes das entradas. Cada alvo inicia em container próprio, com cache Maven semeado pela imagem e, quando aplicável, estado DIRTS criado no próprio primeiro pai. O alvo é extraído em árvore limpa, ocupa o mesmo caminho de trabalho antes usado pelo pai e recebe apenas o diretório `.dirts`, com verificação do selo antes e depois da troca. Planos gerados com versões anteriores do runner precisam ser refeitos. Na posição 100, o diff já classificado como incompatível aciona o caminho integral, com inventário/jdeps e materialização dos IDs do fallback.
 
-O relógio monotônico do kernel tem resolução de 10 ms. A janela mede do startup interno, incluindo a cópia do cache, até a materialização dos IDs. Exclui criação do container, preparo dos tarballs, conferência offline e execução de testes. A duração inclui intervalos entre fases. Para SHAs reancorados, o custo descreve a réplica isolada, sem alegação de reuso cronológico. Agregação futura deve alinhar o escopo do startup e evitar dupla contagem.
+O relógio monotônico do kernel tem resolução de 10 ms. A fase `startup` mede somente a criação de `/work` e a cópia das dependências semeadas para o cache Maven. A inicialização DIRTS, a preparação da árvore e o inventário/jdeps têm fases próprias. A janela total começa no início de `startup` e termina com a materialização dos IDs. Os preparativos do script antes de `startup`, criação do container, preparo dos tarballs, conferência offline e execução de testes ficam fora. O JSON guarda início, fim e duração de cada fase, além dos intervalos entre fases e da duração total.
+
+Para uma futura comparação com o Modelo B, alinhe as operações e os limites de ambos os relógios antes de somar o startup comum e o custo de seleção. A cópia de cache, a compilação e a descoberta são exemplos de operações que podem aparecer nas duas medidas. Use os tempos por fase para identificar a sobreposição. Se uma fase agrupar operações comuns e específicas sem separação observável, a comparação fica indisponível até resolver a sobreposição. Para SHAs reancorados, o custo descreve a réplica isolada, sem alegação de reuso cronológico.
 
 O verificador offline exige o recibo, hashes de entradas e saídas, fases bem-sucedidas na ordem esperada, intervalos monotônicos e igualdade exata entre os IDs materializados, os reconstruídos do inventário e os do congelamento. O resultado é um JSON separado com disponibilidade histórica nula. A posição 96 é rejeitada antes de ler qualquer artefato de seleção.
 
 ```powershell
 python -B -m unittest discover -s evidencias/KAN-18 -p test_custo_replica.py -v
 ```
+
+No Windows, configure `POSIX_SH` com o caminho para um shell POSIX disponível, como o Dash do Git for Windows. A regressão confere a sintaxe do runner gerado e extrai um tar de fixture com um arquivo removido no alvo.
