@@ -24,7 +24,22 @@ O bloco histórico exige um JSON fornecido por `--cortes-historicos`. Em `cutoff
 
 ## Fila T0 1–45
 
-A fila sem argumentos exibe o plano e preserva a janela Docker de T1. Depois de a coordenação liberar a janela, acrescente `--executar --junit-dir <diretório-org/junit/platform>`. Cada chamada executa um lote, verifica os hashes dos derivados anteriores e retoma pelas posições pendentes. As tentativas interrompidas ficam preservadas. O coletor salva um checkpoint depois de cada revisão reconciliada. Valide e empacote o lote antes de iniciar o seguinte.
+A fila sem argumentos exibe o plano e preserva a janela Docker de T1. Depois de a coordenação liberar a janela, acrescente `--executar --junit-dir <diretório-org/junit/platform>`. Cada chamada executa um lote e verifica os hashes dos derivados anteriores. O coletor salva um checkpoint antes de cada tentativa e ao fechá-la. Uma falha da revisão registra SHA, tipo, código, horários e hashes dos logs e deixa as outras revisões do lote prosseguirem. Uma falha sistêmica registra o bloqueio e encerra o lote. Um checkpoint sem conclusão aparece como tentativa interrompida. As posições com falha ficam em `retry_required` e podem ser executadas com `--retry 2 --executar`, por exemplo, em um diretório novo. A fila padrão continua pelas posições nunca tentadas e conserva todo o histórico.
+
+Após validar o lote, empacote cada manifesto em um destino novo cujo nome começa por `insumos-t0-fila-`. Para o lote inicial:
+
+```powershell
+python -B evidencias/KAN-29/verificar_lote_t0.py evidencias/KAN-29/local/t0-fila-001-003
+python -B evidencias/KAN-29/empacotar_insumos.py evidencias/KAN-29/local/t0-fila-001-003 evidencias/KAN-29/insumos-t0-fila-001-003
+```
+
+O verificador confere as posições representadas no checkpoint, a conciliação Maven/XML/rastro, os totais de parede e as fases, a ordem das posições por método e os hashes de origem e derivados. A disponibilidade da tentativa completa vem do manifesto, depois do fechamento dos derivados.
+
+O pacote preserva incidentes e hashes dos logs. Os logs brutos permanecem na tentativa local. A campanha sem diretório posicional encontra os pacotes pelo nome e incorpora as posições ao `inventory_100`, que registra presença do T0 e dos rankings T1–T3 separadamente. As posições 1–45 ficam apenas no inventário. O recorte primário continua em 51–100 sem 96.
+
+Para acrescentar os deltas T1, informe `--inventario-t1-ref <SHA completo>` na campanha técnica. O inventário lê os lotes 11–17 presentes nesse commit, verifica os hashes dos rankings, registra os SHA-256 dos manifestos e rejeita sobreposição ou divergência com a auditoria. Em `d8f9fd8b54e07aafe382a767b73b6c9f6740e304`, os lotes 11–13 acrescentam 12 posições às 60 posições T1 do lote 10 que podem entrar nesta rodada. A posição 96 tem seu SHA público no inventário, com o estado reservado nos quatro cenários. Os deltas ficam restritos ao inventário. Os cortes, modelos e resultados do lote 10 são independentes dessa opção.
+
+Cada linha de `inventory_100` inclui `scenario_details` com disponibilidade de ranking, custo por fase e situação de execução. Quando há cortes de replay, o estado de cada percentual é registrado junto ao cenário. O manifesto T1 também identifica o SHA-256 do CSV de custos de cada delta.
 
 A fila conserva o código não zero do Surefire quando a suíte integral, sem interrupção na primeira falha, tem falhas naturais confirmadas no resumo final Maven, nos XMLs e no rastro. O exportador exige ausência de lacunas e de dumps de fork e identifica a classificação em `resumo.json`. Relatório truncado, tentativa filtrada ou falha de build e infraestrutura não libera a posição. As fixtures reproduzem uma falha natural completa e a perda de cobertura do XML.
 

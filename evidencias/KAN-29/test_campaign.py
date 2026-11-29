@@ -1,4 +1,5 @@
 from datetime import datetime
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,6 +10,57 @@ from simular import referencia
 
 
 class CampaignTest(unittest.TestCase):
+    def test_early_t0_is_inventory_only_and_reservation_stays_closed(self):
+        commits = {p: f"{p:040x}" for p in range(1, 101)}
+        t123 = {"commits": commits, "ranking_rows": [(commits[1], "T1")], "kan22_coverage": [],
+                "lot_by_pos": {}, "lot_sources": {}, "rf_strategy": "baseline",
+                "historical_ranking_rows": 0, "windows": []}
+        entrada = {"attempt_id": "t0-1", "finish": "2026-11-28T10:00:00Z",
+                   "available_at": "2026-11-28T10:05:00Z", "exit_code": 0,
+                   "resumo": {"gaps": {}, "xml_cases": 1, "matched_cases": 1}}
+        pacote = {"fila": {"incidents": [{"position": 2, "sha": commits[2], "status": "failed_revision"}]}}
+        with TemporaryDirectory() as temp, patch.object(
+                consolidar, "load_t1_inventory_delta", return_value=({"lote-11": {}}, {2: "lote-11"})):
+            path = Path(temp)
+            result = consolidar.consolidate_campaign(path, path, t123, {1: entrada},
+                                                     {1: {"run_status": "complete"}}, pacote,
+                                                     "2026-11-28T11:00:00Z", {}, "a" * 40)
+            manifest = (path / "manifesto_technical.json").read_text()
+        self.assertEqual(len(result["inventory_100"]), 100)
+        self.assertEqual(result["inventory_100"][0]["scope"], "inventory_only")
+        self.assertEqual(result["inventory_100"][0]["scenarios"]["T0"], "complete")
+        self.assertEqual(result["inventory_100"][0]["scenarios"]["T1"], "ranking_present")
+        self.assertEqual(result["inventory_100"][1]["scenarios"]["T0"], "incomplete")
+        self.assertEqual(result["inventory_100"][1]["scenarios"]["T1"], "ranking_present")
+        self.assertEqual(result["inventory_100"][1]["scenarios"]["T2"], "ranking_missing")
+        self.assertEqual(result["inventory_100"][1]["scenario_details"]["T2"]["execution"],
+                         "outside_primary_and_validation")
+        self.assertEqual(result["inventory_100"][95]["scope"], "reserved")
+        self.assertEqual(result["inventory_100"][95]["commit_sha"], commits[96])
+        self.assertNotIn(commits[96], manifest)
+        self.assertNotIn(commits[1], manifest)
+
+    def test_delta_inventory_is_pinned_and_does_not_mutate_baseline(self):
+        ref, sha = "a" * 40, "b" * 40
+        bundle = "evidencias/KAN-18/congelado-expansao-lote-11"
+        ranking = f"commit_sha,scenario,test_id,rank\n{sha},T1,p.T#test(),1\n".encode()
+        overhead = ("commit_sha,scenario,phase,measurement_status,duration_ms,source_ref\n"
+                    f"{sha},T1,selection,measured,7,fixture\n").encode()
+        raw = json.dumps({"holdout": {"posicao": 96, "rotulos_lidos": False},
+                          "revisoes": {"2": {"posicao": 2, "sha": sha, "selecionados": 1}},
+                          "saidas_sha256": {"rankings.csv": consolidar.digest(ranking),
+                                           "overhead.csv": consolidar.digest(overhead)}}).encode()
+        baseline = {1: ("lote-10", "base")}
+        with patch.object(consolidar.subprocess, "check_output", return_value=bundle + "\n"), \
+                patch.object(consolidar, "git_show", side_effect=[raw, ranking, overhead]) as read:
+            sources, positions = consolidar.load_t1_inventory_delta(ref, {2: sha}, baseline)
+        self.assertEqual(positions, {2: "congelado-expansao-lote-11"})
+        self.assertEqual(sources["congelado-expansao-lote-11"]["manifest_sha256"], consolidar.digest(raw))
+        read.assert_any_call(ref, f"{bundle}/rankings.csv", consolidar.digest(ranking))
+        read.assert_called_with(ref, f"{bundle}/overhead.csv", consolidar.digest(overhead))
+        self.assertEqual(sources["congelado-expansao-lote-11"]["selection_costs"][sha]["duration_ms"], 7)
+        self.assertEqual(baseline, {1: ("lote-10", "base")})
+
     def test_select_lots_and_exclude_current_holdout(self):
         self.assertEqual([len(consolidar.select_lots(n)) for n in ("04", "05", "10")],
                          [4, 5, 10])

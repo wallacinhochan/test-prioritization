@@ -337,6 +337,10 @@ def load_t0_entries(t0_window_dir: Path, t0_49_50_dir: Path | None, extra_t0_dir
                 "origin": f"kan29_{extra_dir.name}",
             }
         if extra_durable is not None:
+            if extra_manifest.get("incidents"):
+                extra_durable["incidents"] = extra_manifest["incidents"]
+            if extra_manifest.get("in_progress"):
+                extra_durable["in_progress"] = extra_manifest["in_progress"]
             durable_meta[extra_dir.name] = extra_durable
     if t0_49_50_dir:
         if (t0_49_50_dir / "execucao_manifesto.json").is_file():
@@ -432,19 +436,119 @@ def campaign_config(entry):
             "conditions": entry["configuration"]}
 
 
-def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, historical):
+def load_t1_inventory_delta(ref, commits, baseline):
+    if not re.fullmatch(r"[0-9a-f]{40}", ref):
+        raise ValueError("Informe o SHA completo da publicação T1 para inventário")
+    root = "evidencias/KAN-18"
+    bundles = {f"{root}/congelado-expansao-lote-{n}" for n in range(11, 18)}
+    present = subprocess.check_output(
+        ["git", "-C", str(ROOT), "ls-tree", "--name-only", ref, "--", *sorted(bundles)],
+        text=True).splitlines()
+    if not present:
+        raise ValueError("Publicação sem deltas T1 11–17")
+    sources, by_pos = {}, {}
+    for bundle in present:
+        raw = git_show(ref, f"{bundle}/manifesto.json")
+        manifest = json.loads(raw)
+        if manifest["holdout"] != {"posicao": HOLDOUT, "rotulos_lidos": False}:
+            raise ValueError(f"Holdout não preservado: {bundle}")
+        revisions = manifest["revisoes"].values()
+        positions = {}
+        for row in revisions:
+            p, sha = row["posicao"], row["sha"]
+            if p == HOLDOUT or p in positions or p in baseline or p in by_pos or commits.get(p) != sha:
+                raise ValueError(f"Revisão T1 delta fora da auditoria ou duplicada: {bundle} posição {p}")
+            positions[p] = sha
+        expected = {r["sha"]: r["selecionados"] for r in revisions}
+        ranks = defaultdict(list)
+        hashes = manifest["saidas_sha256"]
+        ranking = git_show(ref, f"{bundle}/rankings.csv", hashes["rankings.csv"])
+        for row in csv.DictReader(ranking.decode("utf-8-sig").splitlines()):
+            sha = row["commit_sha"]
+            if row["scenario"] != "T1" or sha not in expected:
+                raise ValueError(f"Ranking T1 incompatível com o manifesto: {bundle}")
+            ranks[sha].append((int(row["rank"]), row["test_id"]))
+        for sha, count in expected.items():
+            rows = ranks[sha]
+            if (sorted(p for p, _ in rows) != list(range(1, count + 1))
+                    or len({t for _, t in rows}) != count):
+                raise ValueError(f"Ranking T1 incompleto ou duplicado: {bundle} {sha}")
+        overhead = git_show(ref, f"{bundle}/overhead.csv", hashes["overhead.csv"])
+        costs = {}
+        for row in csv.DictReader(overhead.decode("utf-8-sig").splitlines()):
+            sha = row["commit_sha"]
+            if (row["scenario"] != "T1" or row["phase"] != "selection"
+                    or sha not in expected or sha in costs):
+                raise ValueError(f"Custo T1 incompatível com o manifesto: {bundle}")
+            costs[sha] = {"status": row["measurement_status"],
+                          "duration_ms": kan23_simular.ms(row["duration_ms"]),
+                          "source_ref": row["source_ref"]}
+        name = bundle.rsplit("/", 1)[-1]
+        sources[name] = {"commit": ref, "source_ref": f"{bundle}/manifesto.json",
+                         "manifest_sha256": digest(raw), "ranking_sha256": hashes["rankings.csv"],
+                         "overhead_sha256": hashes["overhead.csv"], "selection_costs": costs,
+                         "positions": sorted(positions)}
+        by_pos.update(dict.fromkeys(positions, name))
+    return sources, by_pos
+
+
+def inventory_details(sha, scope, t0, ranks, rank_coverage, costs, delta_source, incidents, cuts):
+    scenarios = {}
+    for sc in ("T0", "T1", "T2", "T3"):
+        if scope == "reserved":
+            scenarios[sc] = dict.fromkeys(("ranking", "cost", "execution"), "reserved_current_round")
+            continue
+        if sc == "T0":
+            reasons = {"complete": "observed_complete",
+                       "incomplete": incidents[-1].get("kind", "interrupted") if incidents else "reconciliation_incomplete",
+                       "missing": "no_t0_attempt"}
+            scenarios[sc] = {"ranking": "observed_t0_order" if t0 == "complete" else "t0_order_unavailable",
+                             "cost": "wall_time_measured" if t0 == "complete" else "t0_wall_unavailable",
+                             "execution": reasons[t0]}
+            continue
+        rank_gap = rank_coverage.get("scenario_gaps", {}).get(sc)
+        ranking = ("present" if (sha, sc) in ranks or sc == "T1" and delta_source else
+                   rank_gap or ("outside_model_evaluation_scope" if scope == "inventory_only" and sc != "T1"
+                                else "no_frozen_t1_ranking" if sc == "T1"
+                                else rank_coverage.get("status") or "model_ranking_unavailable"))
+        required = ("selection",) if sc == "T1" else ("selection", "features", "inference")
+        phases = {}
+        for phase in required:
+            cost = costs.get((sha, sc, phase), {})
+            if delta_source and sc == "T1":
+                cost = delta_source.get("selection_costs", {}).get(sha, {})
+            phases[phase] = cost or {"status": "outside_model_evaluation_scope"
+                                     if scope == "inventory_only" and sc != "T1" else "missing_measurement"}
+        execution = ("outside_primary_and_validation" if scope == "inventory_only" else
+                     "current_t0_unavailable" if t0 != "complete" else
+                     "ranking_unavailable" if ranking != "present" else
+                     "cost_unavailable" if any(c["status"] != "measured" for c in phases.values()) else
+                     "replay_input_available")
+        budgets = {str(c["percent"]): c["status"] if not c["gap"] else c["gap"]["reason"]
+                   for c in cuts if c["scenario"] == sc}
+        scenarios[sc] = {"ranking": ranking, "cost": phases, "execution": execution,
+                         "budget_status": budgets}
+    return scenarios
+
+
+def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, historical,
+                         inventory_t1_ref=None):
     instant(cutoff)
     universe = VALIDATION + PRIMARY
     commits = t123["commits"]
+    delta_sources, delta_positions = (load_t1_inventory_delta(inventory_t1_ref, commits, t123["lot_by_pos"])
+                                      if inventory_t1_ref else ({}, {}))
     historical_dates = historical.get("cutoffs", {})
     historical_publications = historical.get("t0_publications", {})
     if (set(historical) - {"cutoffs", "t0_publications"}
             or set(historical_dates) - {str(pos) for pos in universe}
-            or set(historical_publications) - {str(pos) for pos in entries}):
+            or set(historical_publications) - {str(pos) for pos in entries if pos in universe}):
         raise ValueError("Cortes históricos fora do recorte")
     references = {}
     historical_references = {}
     for pos, entry in entries.items():
+        if pos not in universe:
+            continue
         reference = campaign_reference(entry, runs[pos])
         if reference:
             references[commits[pos]] = reference
@@ -542,14 +646,53 @@ def consolidate_campaign(pack, out_dir, t123, entries, runs, durable, cutoff, hi
                                                        for c in by_pos.get(pos, ())) == len(scenarios)]
                                        for p in (25, 50, 75)}}
     (pack / "manifesto.json").write_bytes((out_dir / "manifesto_technical.json").read_bytes())
-    return {"ticket": "KAN-29", "data_kind": "kan29_campaign",
+    incidents_by_pos = defaultdict(list)
+    for package, metadata in durable.items():
+        for incident in metadata.get("incidents", []):
+            pos = incident["position"]
+            if pos == HOLDOUT or commits.get(pos) != incident["sha"]:
+                raise ValueError(f"Incidente T0 incompatível com auditoria: {package} posição {pos}")
+            incidents_by_pos[pos].append({"package": package, **incident})
+        if active := metadata.get("in_progress"):
+            pos = active["position"]
+            if pos == HOLDOUT or commits.get(pos) != active["sha"]:
+                raise ValueError(f"Checkpoint T0 incompatível com auditoria: {package} posição {pos}")
+            incidents_by_pos[pos].append({"package": package, **active, "status": "interrupted"})
+    inventory = []
+    technical_cuts = {r["position"]: r["cuts"] or ()
+                      for block in blocks["technical"].values() for r in block["revisions"]}
+    costs = {(sha, sc, phase): {"status": status, "duration_ms": kan23_simular.ms(value),
+                               "source_ref": source}
+             for sha, sc, phase, status, value, source in t123.get("overhead_rows", ())}
+    for pos, sha in sorted(commits.items()):
+        if pos == HOLDOUT:
+            inventory.append({"position": pos, "commit_sha": sha, "scope": "reserved",
+                              "scenarios": dict.fromkeys(scenarios, "excluded_current_round"),
+                              "scenario_details": inventory_details(sha, "reserved", "missing",
+                                                                     ranks, {}, costs, None, [], ())})
+            continue
+        t0 = ("complete" if pos in entries and campaign_complete(entries[pos], runs[pos]) else
+              "incomplete" if pos in entries or incidents_by_pos[pos] else "missing")
+        scope = "primary" if pos in PRIMARY else "validation_reference" if pos in VALIDATION else "inventory_only"
+        inventory.append({"position": pos, "commit_sha": sha, "scope": scope,
+                          "scenarios": {"T0": t0, **{sc: "ranking_present" if ((sha, sc) in ranks or
+                                                                            sc == "T1" and pos in delta_positions)
+                                                     else "ranking_missing" for sc in scenarios[1:]}},
+                          "t1_inventory_delta": delta_positions.get(pos),
+                          "scenario_details": inventory_details(
+                              sha, scope, t0, ranks, ranking_coverage.get(pos, {}), costs,
+                              delta_sources.get(delta_positions.get(pos)), incidents_by_pos[pos],
+                              technical_cuts.get(pos, ())),
+                          "t0_incidents": incidents_by_pos[pos]})
+    return {"ticket": "KAN-29", "data_kind": "kan29_campaign", "inventory_100": inventory,
             "technical_cutoff": cutoff, "holdout": {"position": 96, "labels_read": False},
             "coverage": {"primary_size": len(PRIMARY), "validation_reference_size": len(VALIDATION),
                          "t0_positions": sorted(entries),
-                         "t1_positions": sorted(t123["lot_by_pos"]),
+                         "t1_positions": sorted(set(t123["lot_by_pos"]) | delta_positions.keys()),
                          "missing_t0_primary": sorted(set(PRIMARY) - entries.keys()),
                          "missing_t0_validation_reference": sorted(set(VALIDATION) - entries.keys())},
             "sources": {"t0_packages": durable, "t1_lots": t123["lot_sources"],
+                        "t1_inventory_deltas": delta_sources,
                         "technical_training_freeze": FREEZE_50,
                         "technical_rf_strategy": t123["rf_strategy"],
                         "technical_model_windows": t123["windows"],
@@ -571,11 +714,14 @@ def consolidate(
     technical_cutoff: str | None = None,
     historical_cutoffs=None,
     rf_strategy: str = "baseline",
+    inventory_t1_ref: str | None = None,
 ):
     out_dir.mkdir(parents=True, exist_ok=True)
     if rf_strategy != "baseline" and technical_cutoff is None:
         raise ValueError("RF ponderada é uma opção explícita da campanha técnica")
     campaign = technical_cutoff is not None
+    if inventory_t1_ref and not campaign:
+        raise ValueError("Deltas de inventário exigem um corte técnico")
     if ate_lote > "05" and not campaign:
         raise ValueError("A ampliação requer --corte-tecnico com fuso explícito")
     t123 = prepare_t1_t2_t3(out_dir / "intermediarios", ate_lote=ate_lote, rf_strategy=rf_strategy)
@@ -638,7 +784,8 @@ def consolidate(
 
     if campaign:
         return consolidate_campaign(pack, out_dir, t123, t0_entries, campaign_runs,
-                                    durable_meta, technical_cutoff, historical_cutoffs or {})
+                                    durable_meta, technical_cutoff, historical_cutoffs or {},
+                                    inventory_t1_ref)
 
     # Build KAN-23 manifesto using Model B startup (plan_origin_mid_ms, approved in KAN-28)
     # Chronological technical availability: each prior T0 available 1s before target cutoff
@@ -825,6 +972,7 @@ def main():
     parser.add_argument("--cortes-historicos", type=Path,
                         help="JSON com cutoffs e publicações T0 históricas comprovados")
     parser.add_argument("--rf-strategy", choices=("baseline", "ponderacao"), default="baseline")
+    parser.add_argument("--inventario-t1-ref", help="SHA Git completo dos deltas T1 11–17")
     parser.add_argument("--work-dir", type=Path, required=True, help="Diretorio local de saida do pacote KAN-15")
     parser.add_argument("--saida", type=Path, required=True, help="JSON consolidado versionavel")
     args = parser.parse_args()
@@ -833,6 +981,8 @@ def main():
             parser.error("informe t0_window_dir ou --corte-tecnico")
         args.t0_window_dir = BASE / "insumos-t0-57-60"
         args.extra_t0_dir = [BASE / f"insumos-t0-{label}" for label in T0_PACKAGES if label != "57-60"] + args.extra_t0_dir
+        args.extra_t0_dir.extend(sorted(BASE.glob("insumos-t0-fila-*")))
+        args.extra_t0_dir = list(dict.fromkeys(p.resolve() for p in args.extra_t0_dir))
         args.t0_49_50_dir = args.t0_49_50_dir or BASE.parent / "KAN-28" / "insumos-rodada-v1"
     historical = (json.loads(args.cortes_historicos.read_text(encoding="utf-8"))
                   if args.cortes_historicos else None)
@@ -847,6 +997,7 @@ def main():
         technical_cutoff=args.corte_tecnico,
         historical_cutoffs=historical,
         rf_strategy=args.rf_strategy,
+        inventory_t1_ref=args.inventario_t1_ref,
     )
     args.saida.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {args.saida}")

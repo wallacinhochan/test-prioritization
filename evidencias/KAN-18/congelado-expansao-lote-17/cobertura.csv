@@ -1,0 +1,4 @@
+"posicao","sha","pai","particao","holdout","estado_selecao","continuidade","candidatos","dirts","selecionados","fallback"
+"43","f2f204d94025db09d39da3dbbaf3789b29c1f7f6","7a55ebb455857756d81056dd879e38dfb4d84d66","validacao","false","congelado","reancorado_primeiro_pai","4657","0","153","false"
+"44","4ec9b8e392dbcede3ce6926442e933950c29ce9d","f2f204d94025db09d39da3dbbaf3789b29c1f7f6","validacao","false","congelado","incremental","4657","24","24","false"
+"45","ad6890f9e63a5c08866725d65d3b216a82aeb5cc","4ec9b8e392dbcede3ce6926442e933950c29ce9d","validacao","false","congelado","fallback","4657","","4657","true"
