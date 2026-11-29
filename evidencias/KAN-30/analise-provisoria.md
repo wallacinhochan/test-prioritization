@@ -2,7 +2,7 @@
 
 A unidade é o método de teste do Apache Commons Lang. Cada comparação usa a mesma revisão. T0 executa a suíte completa. T1 seleciona e usa a ordem de referência congelada. T2 (KNN) e T3 (Random Forest) reordenam a população comum de T1. A expansão direta é a variante experimental do DIRTS, sujeita à decisão do protocolo principal. [Critérios KAN-30](https://cin-team-test-prioritization.atlassian.net/browse/KAN-30) · [Inventário das fontes](../KAN-32/relatorio-provisorio.md)
 
-A campanha ponderada do lote 10 está na [síntese ampliada](campanha-lote-10.md). As tabelas de 58–63 abaixo representam a fotografia anterior, com parâmetros próprios.
+A [análise final para revisão](campanha-final.md) usa o inventário T0/T1 completo das 99 posições elegíveis. A [síntese de 28/11](campanha-lote-10.md) preserva a fotografia do lote 10. As tabelas de 58–63 abaixo representam a fotografia anterior, com parâmetros próprios.
 
 ## RQ1 — Custo, redução e detecção
 

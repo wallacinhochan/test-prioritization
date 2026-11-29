@@ -53,7 +53,7 @@ select{max-width:100%}
 <body>
 <main aria-label="Apresentação KAN-33">
 <section class="slide cover" id="abertura" aria-labelledby="titulo">
-<p class="kicker">KAN-33 · Lote 10 · Material para revisão</p>
+<p class="kicker">KAN-33 · Campanha final · Material para revisão</p>
 <h1 id="titulo">Seleção e priorização de testes</h1>
 <p>Apache Commons Lang. Custo operacional, progresso sob orçamento e limites da evidência de detecção.</p>
 <p class="sources"><a href="revisao-apresentacao.md">Registro de parecer por versão</a></p>
@@ -71,6 +71,18 @@ select{max-width:100%}
 </div>
 <p class="sources">Na validação 50, T3 conserva o baseline congelado. <a href="../KAN-29/campanha-lote-10.md">Desenho da campanha</a></p>
 </section>
+<section class="slide" id="inventario" aria-labelledby="titulo-inventario">
+<h2 id="titulo-inventario">O inventário fecha 99 posições elegíveis</h2>
+<div class="grid">
+<dl class="case">
+<dt>T0</dt><dd>99 suítes completas</dd>
+<dt>T1</dt><dd>99 rankings elegíveis</dd>
+<dt>T2/T3</dt><dd>50 rankings em cada cenário</dd>
+</dl>
+<div><p>A posição 96 fica reservada. Sua seleção original permanece no inventário histórico.</p><p>A posição 26 tem uma falha natural reconciliada em T0. Ela fica fora da inferência e da validação. O treino usa rótulos sintéticos de origem própria.</p></div>
+</div>
+<p class="sources"><a href="../KAN-29/inventario-final-t0-1-45.json">Inventário KAN-29</a> · <a href="../KAN-30/campanha-final.md">Recortes e evidência da posição 26</a></p>
+</section>
 <section class="slide" id="rq1" aria-labelledby="titulo-rq1">
 <p class="kicker">RQ1 · Redução e tempo total</p>
 <h2 id="titulo-rq1">A suíte diminuiu em 18 de 49 revisões</h2>
@@ -83,9 +95,9 @@ select{max-width:100%}
 </div>
 <figcaption>Os mesmos 15 pares ficaram abaixo de T0 em cada cenário T1–T3.</figcaption>
 </figure>
-<div><p>T0 usa tempo de parede observado. T1–T3 usam estimativa serial com preparo Modelo B.</p><p>A diferença mediana foi de +3,02% a +3,07%, conforme o cenário. Treino é registrado à parte.</p></div>
+<div><p>T0 usa tempo de parede observado. T1–T3 usam estimativa serial com preparo Modelo B.</p><p>A diferença mediana foi de +3,02% a +3,06%, conforme o cenário. Treino é registrado à parte.</p></div>
 </div>
-<p class="sources"><a href="../KAN-30/campanha-lote-10.md#replay-técnico">Síntese RQ1 e trilha por SHA</a></p>
+<p class="sources"><a href="../KAN-30/campanha-final.md">Síntese RQ1 e trilha por SHA</a></p>
 </section>
 <section class="slide" id="rq2" aria-labelledby="titulo-rq2">
 <p class="kicker">RQ2 · Progresso sob orçamento</p>
@@ -105,10 +117,10 @@ select{max-width:100%}
 </figure>
 <div>
 <p>Na validação, a cobertura conjunta é <strong>1/5</strong> em cada corte, somente a revisão 50.</p>
-<p>As posições 64, 75 e 100 carecem de custo medido de seleção.</p>
+<p>Os pilotos de 64, 75 e 100 cobrem fases incompletas de seleção. O custo comparável fica indisponível.</p>
 </div>
 </div>
-<p class="sources"><a href="../KAN-29/resultado-campanha-lote-10.json">Manifesto de cobertura</a></p>
+<p class="sources">Corte técnico de 29/11/2026 às 21:10 UTC. <a href="../KAN-30/manifesto-campanha-final.json">Manifesto de cobertura</a> · <a href="../KAN-18/auditoria-custos-selecao.md">Auditoria dos custos</a></p>
 </section>
 <section class="slide" id="falhas" aria-labelledby="titulo-falhas">
 <h2 id="titulo-falhas">Nenhuma falha natural nos 49 T0 primários</h2>
@@ -127,7 +139,7 @@ select{max-width:100%}
 <p>APFDc indefinido nos 49 SHAs primários, por ausência de falhas na seleção compartilhada.</p>
 </div>
 </div>
-<p class="sources"><a href="../KAN-30/campanha-lote-10.md#replay-técnico">Detecção e APFDc</a> · <a href="../KAN-29/auditoria-disponibilidade-historica.md">Auditoria histórica</a></p>
+<p class="sources"><a href="../KAN-30/campanha-final.md">Detecção e APFDc</a> · <a href="../KAN-29/auditoria-disponibilidade-historica.md">Auditoria histórica</a></p>
 </section>
 <section class="slide" id="mutantes" aria-labelledby="titulo-mutantes">
 <p class="kicker">Replay sintético histórico</p>
@@ -144,7 +156,7 @@ select{max-width:100%}
 <li>Conferir denominadores, modalidade de tempo, custos de seleção pendentes e cobertura por SHA.</li>
 <li>Validar a interpretação de zero falhas naturais, APFDc indefinido e cortes históricos ausentes.</li>
 <li>Conferir o denominador dos mutantes e a reserva da posição 96 nesta rodada.</li>
-<li>Registrar a versão revisada, as correções e o parecer. O fechamento do inventário e a revisão científica seguem pendentes.</li>
+<li>Registrar a versão revisada, as correções e o parecer. O inventário elegível está fechado e o parecer científico segue pendente.</li>
 </ul>
 <p class="sources"><a href="revisao-apresentacao.md">Registro de revisão</a> · <a href="../KAN-31/ameacas-validade.md">Ameaças à validade</a> · <a href="../KAN-32/relatorio-provisorio.md">Relatório científico</a></p>
 </section>

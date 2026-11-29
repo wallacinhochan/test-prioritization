@@ -13,6 +13,10 @@ Registro provisório. As medidas abaixo distinguem controles observados de verif
 | Externa · um projeto e um ambiente de coleta | Apache Commons Lang, Maven/Surefire, configuração do runner e perfil de mudanças condicionam os resultados. Mutantes são evidência auxiliar. | Delimitar projeto, período, ambiente, suíte, regime e origem dos rótulos. Restringir conclusões à população observada. Generalização para outros projetos ou CI requer replicação. [KAN-31](https://cin-team-test-prioritization.atlassian.net/browse/KAN-31) |
 
 
+## Implicações do inventário final
+
+A coleção T0 1–45 inclui uma falha natural reconciliada na posição 26. Esse SHA fica fora da inferência e da validação. O denominador natural dos 49 primários continua zero. O inventário completo registra a ocorrência e conserva a separação entre o desfecho natural e os rótulos de treino sintético. [Inventário e limites](../KAN-30/campanha-final.md)
+
 ## Implicações da campanha ampliada
 
 A campanha ponderada inclui 49 T0 primários sem falhas naturais. As três lacunas de custo de seleção reduzem a cobertura comum a 46 SHAs por corte. Registrar o custo antes de ampliar comparações operacionais. Preservar a associação por SHA e separar fallback, custo medido e corrida incompleta. A RF ponderada da campanha e o baseline congelado da posição 50 pertencem a populações de análise distintas. O corte técnico posterior permite replay retrospectivo, enquanto a análise histórica exige publicação e decisão comprovadas. [Síntese e lacunas](../KAN-30/campanha-lote-10.md)
