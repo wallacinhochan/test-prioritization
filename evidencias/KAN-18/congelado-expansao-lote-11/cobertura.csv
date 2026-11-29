@@ -1,0 +1,4 @@
+"posicao","sha","pai","particao","holdout","estado_selecao","continuidade","candidatos","dirts","selecionados","fallback"
+"1","921c1b4e09ed7b6900ad7243cffb33b373980cc5","562cc561dc9b6329eb005156cbe1608a6e3cc8d9","treino","false","congelado","fallback","4649","","4649","true"
+"2","766c028c96afbc831e842684c85e90fdad08722c","921c1b4e09ed7b6900ad7243cffb33b373980cc5","treino","false","congelado","fallback","4649","","4649","true"
+"3","71c905200de7d1d260a2a40a29d96c7e8a976a6e","766c028c96afbc831e842684c85e90fdad08722c","treino","false","congelado","fallback","4651","","4651","true"

@@ -10,8 +10,7 @@ base = import_module("preparar-reuso")
 HERE = Path(__file__).resolve().parent
 
 
-def main(upstream, out, *, targets=(47, 48), runner="coletar-incremento.sh", reanchor=False,
-         adaptar=False, executar=True):
+def main(upstream, out, *, targets=(47, 48), runner="coletar-incremento.sh", reanchor=False, adaptar=False, executar=True):
     git = ["git", f"--git-dir={upstream.resolve()}"]
     with (HERE / "../KAN-10/commits.csv").open(encoding="utf-8-sig", newline="") as stream:
         history = {int(row["position"]): row for row in csv.DictReader(stream)}
@@ -28,7 +27,7 @@ def main(upstream, out, *, targets=(47, 48), runner="coletar-incremento.sh", rea
 
         subprocess.run([*git, "archive", "--format=tar", f"--output={out / (name + '.tar')}", sha],
                        check=True)
-        if not reanchor:
+        if not reanchor and pos > 1:
             assert parent == history[pos - 1]["commit_sha"]
         subprocess.run([*git, "archive", "--format=tar", f"--output={out / (parent + '.tar')}", parent],
                        check=True)

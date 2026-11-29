@@ -1,0 +1,7 @@
+"posicao","sha","pai","particao","holdout","estado_selecao","continuidade","candidatos","dirts","selecionados","fallback"
+"5","31ec8380e0f172593b32c3716466fe4276618492","f8b03db1797fbc34aa6cc3ec8eee655ba7b3d28d","treino","false","congelado","reancorado_primeiro_pai","4651","0","1018","false"
+"6","4916a1f9bd60a59214d7757bf0d482fcc72c8e4d","31ec8380e0f172593b32c3716466fe4276618492","treino","false","congelado","incremental","4651","0","2899","false"
+"7","fcff6555682bcf7a4ddf0722eb7379bd257d167e","4916a1f9bd60a59214d7757bf0d482fcc72c8e4d","treino","false","congelado","fallback","4651","","4651","true"
+"8","3205d8662857fca49ec46fb2dc7ebf0e6a3371c3","fcff6555682bcf7a4ddf0722eb7379bd257d167e","treino","false","congelado","fallback","4651","","4651","true"
+"9","c5b5045d49f57ce99143c7df70cc3d8eaeb940c0","3205d8662857fca49ec46fb2dc7ebf0e6a3371c3","treino","false","congelado","fallback","4651","","4651","true"
+"10","756436b7b18febab0c5035257b211b52c009819c","c5b5045d49f57ce99143c7df70cc3d8eaeb940c0","treino","false","congelado","fallback","4651","","4651","true"

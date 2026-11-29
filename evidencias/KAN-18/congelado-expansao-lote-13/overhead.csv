@@ -1,0 +1,4 @@
+"commit_sha","scenario","phase","measurement_status","duration_ms","source_ref"
+"354275cf114df6952d7bf58e8e125e9571a95bbb","T1","selection","measured","254596","evidencias/KAN-18/congelado-expansao-lote-13/manifesto.json#posicao-012"
+"30c465267d2e9649cbb194b666b58ad492c624ea","T1","selection","measured","41507","evidencias/KAN-18/congelado-expansao-lote-13/manifesto.json#posicao-013"
+"d96a28a7e282e090dba3f54779e78db6e68c7107","T1","selection","measured","196332","evidencias/KAN-18/congelado-expansao-lote-13/manifesto.json#posicao-014"

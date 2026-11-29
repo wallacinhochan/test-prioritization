@@ -30,11 +30,11 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main(root):
+def main(root, *, publications=PUBLICATIONS, expected=61, positions=(97, 98, 99)):
     visible = {}
     schemas = {}
     keys = defaultdict(set)
-    for name in PUBLICATIONS:
+    for name in publications:
         folder = root / name
         document = json.loads((folder / "manifesto.json").read_text(encoding="utf-8"))
         assert document["contrato"] == "0.1.0" and document["holdout"]["rotulos_lidos"] is False
@@ -73,11 +73,11 @@ def main(root):
             assert selected[sha] == ranking[sha] == sorted(ranking[sha])
             visible[sha] = (len(populations[sha]), len(ranking[sha]), *cost[sha])
 
-    manifests = [root / name / "manifesto.json" for name in PUBLICATIONS]
+    manifests = [root / name / "manifesto.json" for name in publications]
     assert document["manifesto_base_sha256"] == sha256(manifests[0])
-    assert set(document["manifestos_lotes_anteriores_sha256"].values()) == {sha256(f) for f in manifests[1:9]}
+    assert set(document["manifestos_lotes_anteriores_sha256"].values()) == {sha256(f) for f in manifests[1:-1]}
     revisions = list(document["revisoes"].values())
-    assert [item["posicao"] for item in revisions] == [97, 98, 99]
+    assert [item["posicao"] for item in revisions] == list(positions)
     for parent, child in zip(revisions, revisions[1:]):
         assert child["pai"] == parent["sha"]
         if child["continuidade"] == "incremental":
@@ -86,8 +86,8 @@ def main(root):
         assert checkpoint["sha"] == revisions[-1]["sha"]
         assert checkpoint["selo_sha256"] == revisions[-1]["selos_estado_sha256"]["alvo"]
 
-    availability = table(root / PUBLICATIONS[-1] / "disponibilidade.csv")[1]
-    historical = table(root / PUBLICATIONS[0] / "cobertura.csv")[1]
+    availability = table(root / publications[-1] / "disponibilidade.csv")[1]
+    historical = table(root / publications[0] / "cobertura.csv")[1]
     assert len(availability) == len(historical) == 100
     assert [row["sha"] for row in availability if row["holdout"] == "true"] == [availability[95]["sha"]]
     for i, (row, old) in enumerate(zip(availability, historical, strict=True), 1):
@@ -104,7 +104,7 @@ def main(root):
                                               "fallback", "estado_custo_t1", "custo_selecao_ms"))
         if i >= 46:
             assert row["estado_selecao"] == "congelado", f"Posicao {i} deveria estar congelada"
-    assert len(visible) == 61
+    assert len(visible) == expected
     print(json.dumps({
         "revisoes": len(availability),
         "disponiveis": len(visible),
