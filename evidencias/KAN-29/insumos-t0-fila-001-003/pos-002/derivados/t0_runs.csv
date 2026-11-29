@@ -1,0 +1,2 @@
+commit_sha,scenario,run_status,suite_duration_ms,source_ref
+766c028c96afbc831e842684c85e90fdad08722c,T0,complete,507380,evidencias/KAN-29/local/t0-fila-001-003/pos-002/derivados/resumo.json
